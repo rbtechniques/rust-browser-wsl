@@ -6,3 +6,4 @@ edition = "2024"
 [dependencies]
 wry = { version = "0.45", features = ["devtools"] }
 tao = "0.30"
+serde_json = "1"
