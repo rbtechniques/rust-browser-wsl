@@ -1,0 +1,8 @@
+[package]
+name = "rust-browser"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+wry = { version = "0.45", features = ["devtools"] }
+tao = "0.30"
