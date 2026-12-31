@@ -135,7 +135,7 @@ impl Preferences {
 pub fn toolbar_action_allowed(action: &str) -> bool {
     matches!(
         action,
-        "navigate" | "request-tabs" | "home" | "back" | "forward" | "reload"
+        "navigate" | "request-tabs" | "home" | "back" | "forward" | "reload" | "set-menu"
     )
 }
 
@@ -159,6 +159,7 @@ mod tests {
             "back",
             "forward",
             "reload",
+            "set-menu",
         ] {
             assert!(toolbar_action_allowed(action));
         }
@@ -234,6 +235,10 @@ mod tests {
             None
         );
         assert!(web_url("http://bishnoi.ui.invalid/sidebar").is_none());
+        assert!(Page::from_url("http://bishnoi.ui.invalid/menu").is_none());
+        assert!(!extension_browsing_url_allowed(
+            "http://bishnoi.ui.invalid/menu"
+        ));
     }
 
     #[test]

@@ -133,3 +133,15 @@ test('toolbar navigation controls send their corresponding browser actions', () 
   assert.doesNotMatch(sidebar, /id="b-(?:back|forward|reload)"/);
   assert.match(sidebar, /<div class="b-icon" id="b-logo" aria-hidden="true">/);
 });
+
+test('toolbar menu button requests the correct open state', () => {
+  const {window, element, messages} = page('src/toolbar.html');
+  messages.shift();
+  element('menu-toggle').events.click();
+  assert.deepEqual(messages.pop(), {action:'set-menu', open:true});
+  window.setMenuOpen(true);
+  element('menu-toggle').events.click();
+  assert.deepEqual(messages.pop(), {action:'set-menu', open:false});
+  element('address').events.mousedown();
+  assert.deepEqual(messages.pop(), {action:'set-menu', open:false});
+});

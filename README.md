@@ -45,7 +45,13 @@ cargo run
 
 <!-- coderabbit-ai-generated-section:v1:3fa9ea34902e6f2f12c89e6cb57393043cecb95a285b0c3f43d53edc7ec9606d -->
 
-- Use Back, Forward, Reload, and Home beside the address bar. Enter an address or search from the toolbar, new tab page, or sidebar menu.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c4a46c3002581391c2895f750af5b2b4f6a129e0643b0f873a91451da6a86447 -->
+
+- Use Back, Forward, Reload, and Home beside the address bar. Enter an address or search from the toolbar, new tab page, or toolbar menu.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
@@ -56,7 +62,13 @@ cargo run
 
 <!-- coderabbit-ai-generated-section:v1:da30771fb3bf627b0eb3d75c30d620e5fa23ed24f28839864a9461353a5bef6e -->
 
-- Use the sidebar to open, switch, and close tabs. Drag tabs to reorder them, or focus a tab and press Alt+Shift+Up/Down. Search open tabs from the sidebar menu by title or address. Each tab keeps its own page and Back/Forward history. Press Delete on a focused tab to close it.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:5ce2a5bce35f6a04aab4070fe4c0e5622ccbf60137a053dc92a765074f335158 -->
+
+- Use the sidebar to open, switch, and close tabs. Drag tabs to reorder them, or focus a tab and press Alt+Shift+Up/Down. Search open tabs from the toolbar menu by title or address. Each tab keeps its own page and Back/Forward history. Press Delete on a focused tab to close it.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -104,7 +116,13 @@ cargo run
 
 <!-- coderabbit-ai-generated-section:v1:04285b6a8a49868c472c4d94080afbc97784ef6da9ea96b885f2622f2f1f3c7f -->
 
-- The ad blocker uses Brave's adblock-rust engine with bundled EasyList, EasyPrivacy, Brave first-party, Brave-specific, and Brave unbreak filters. Strict rules can break sites; turn the blocker off in Settings if needed. Network and navigation changes apply immediately. YouTube player filtering and cosmetic hiding apply on the next page load. You can clear history, cookies, and cached data from Settings or the sidebar menu.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:284250af653f64937c93ddef4c939e827c812506726a30e4fd115dbc06ef3f27 -->
+
+- The ad blocker uses Brave's adblock-rust engine with bundled EasyList, EasyPrivacy, Brave first-party, Brave-specific, and Brave unbreak filters. Strict rules can break sites; turn the blocker off in Settings if needed. Network and navigation changes apply immediately. YouTube player filtering and cosmetic hiding apply on the next page load. You can clear history, cookies, and cached data from Settings or the toolbar menu.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - Filter lists are snapshots bundled with the application and need updating with new releases. EasyList and EasyPrivacy are by the EasyList authors (https://easylist.to/) and licensed under CC BY-SA 3.0 or later; Brave lists are MPL 2.0. License texts and source versions are in `filters/`.
 - WebView2 does not expose all the context and integrations used by Brave Shields. Bishnoi filters ad fields from YouTube player data and uses the bundled rules to block known advertising redirects. Strict mode also blocks popups without a user gesture. Filter-list scriptlets, cosmetic rules, and replacement resources are not implemented. On older WebView2 runtimes, request interception has more limited frame and worker coverage.
 
@@ -140,7 +158,13 @@ cargo test
 
 <!-- coderabbit-ai-generated-section:v1:38bbc70c4a328743a956a0292ddb4a165a3e5967dbc0b90e647cd5d56179564f -->
 
-- On the new tab page, use Add shortcut or the edit button on a shortcut to add, change, reorder, or remove destinations. Page dots show additional shortcuts. Shortcut icons are requested anonymously from each site’s origin, with a fallback when unavailable. Use **Add page to shortcuts** in the sidebar menu to save the current web page. The sidebar menu shows page titles and groups browser commands.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1f81804b7e95a792419f45136cc177105904865d88280dd0f3996a5567d53b3d -->
+
+- On the new tab page, use Add shortcut or the edit button on a shortcut to add, change, reorder, or remove destinations. Page dots show additional shortcuts. Shortcut icons are requested anonymously from each site’s origin, with a fallback when unavailable. Use **Add page to shortcuts** in the toolbar menu to save the current web page. The menu groups browser commands.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

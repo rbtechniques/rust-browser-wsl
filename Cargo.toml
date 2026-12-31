@@ -12,5 +12,5 @@ url = "2"
 [target.'cfg(windows)'.dependencies]
 tao = "0.30"
 webview2-com = "0.33"
-windows = { version = "0.58", features = ["Win32_UI_Input_KeyboardAndMouse"] }
+windows = { version = "0.58", features = ["Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
 wry = { version = "0.45", features = ["devtools"] }
