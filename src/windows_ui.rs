@@ -1,14 +1,20 @@
+use crate::adblock;
 use std::{
+    cell::Cell,
     io,
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::Command,
+    rc::Rc,
 };
 use webview2_com::{
     AddScriptToExecuteOnDocumentCreatedCompletedHandler, ClearBrowsingDataCompletedHandler,
-    Microsoft::Web::WebView2::Win32::{ICoreWebView2, ICoreWebView2_13, ICoreWebView2Profile2},
+    Microsoft::Web::WebView2::Win32::*, WebResourceRequestedEventHandler, take_pwstr,
 };
-use windows::core::{HSTRING, Interface};
+use windows::{
+    Win32::System::{Com::IStream, WinRT::EventRegistrationToken},
+    core::{HSTRING, Interface, PWSTR, w},
+};
 use wry::{WebView, WebViewExtWindows};
 
 pub fn core(view: &WebView) -> windows::core::Result<ICoreWebView2> {
@@ -27,6 +33,98 @@ pub fn show_download_folder(path: &Path) -> io::Result<()> {
         .arg(folder)
         .spawn()?;
     Ok(())
+}
+
+// Register once per tab. The flag lets preference changes take effect without
+// disturbing Wry's own WebResourceRequested handler for internal pages.
+pub fn install_network_blocker(
+    view: &WebView,
+    engine: Rc<adblock::Engine>,
+    enabled: bool,
+) -> windows::core::Result<Rc<Cell<bool>>> {
+    let core = core(view)?;
+    let environment = unsafe { core.cast::<ICoreWebView2_2>()?.Environment()? };
+    let flag = Rc::new(Cell::new(enabled));
+    let active = flag.clone();
+    unsafe {
+        if let Ok(current) = core.cast::<ICoreWebView2_22>() {
+            current.AddWebResourceRequestedFilterWithRequestSourceKinds(
+                w!("*"),
+                COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+                COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_ALL,
+            )?;
+        } else {
+            core.AddWebResourceRequestedFilter(w!("*"), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL)?;
+        }
+        let mut token = EventRegistrationToken::default();
+        core.add_WebResourceRequested(
+            &WebResourceRequestedEventHandler::create(Box::new(move |sender, args| {
+                if !active.get() {
+                    return Ok(());
+                }
+                let (Some(sender), Some(args)) = (sender, args) else {
+                    return Ok(());
+                };
+                let request = args.Request()?;
+                let mut uri = PWSTR::null();
+                request.Uri(&mut uri)?;
+                let uri = take_pwstr(uri);
+                let headers = request.Headers()?;
+                let header = |name| {
+                    let mut value = PWSTR::null();
+                    if headers.GetHeader(name, &mut value).is_ok() {
+                        take_pwstr(value)
+                    } else {
+                        String::new()
+                    }
+                };
+                let mut context = COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL;
+                args.ResourceContext(&mut context)?;
+                let kind = match context {
+                    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT => {
+                        // WebView2 uses DOCUMENT for both the top page and frames.
+                        if header(w!("Sec-Fetch-Dest")) != "iframe" {
+                            return Ok(());
+                        }
+                        "subdocument"
+                    }
+                    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SCRIPT => "script",
+                    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE => "image",
+                    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_STYLESHEET => "stylesheet",
+                    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FONT => "font",
+                    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA => "media",
+                    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FETCH
+                    | COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST => "xmlhttprequest",
+                    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_WEBSOCKET => "websocket",
+                    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_PING => "ping",
+                    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_CSP_VIOLATION_REPORT => "csp_report",
+                    _ => "other",
+                };
+                let mut source = header(w!("Referer"));
+                if source.is_empty() {
+                    let mut current = PWSTR::null();
+                    if sender.Source(&mut current).is_ok() {
+                        source = take_pwstr(current);
+                    }
+                }
+                let mut method = PWSTR::null();
+                request.Method(&mut method)?;
+                let method = take_pwstr(method);
+                if adblock::should_block(&engine, &uri, &source, kind, &method) {
+                    let response = environment.CreateWebResourceResponse(
+                        None::<&IStream>,
+                        403,
+                        w!("Blocked"),
+                        w!("Cache-Control: no-store"),
+                    )?;
+                    args.SetResponse(&response)?;
+                }
+                Ok(())
+            })),
+            &mut token,
+        )?;
+    }
+    Ok(flag)
 }
 
 pub fn add_ad_blocker(view: &WebView) -> io::Result<String> {

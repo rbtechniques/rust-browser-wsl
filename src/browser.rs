@@ -1,4 +1,5 @@
 use crate::{
+    adblock,
     downloads::{Download, escape, render_downloads},
     model::{Page, Preferences, web_url},
     windows_ui,
@@ -6,7 +7,7 @@ use crate::{
 use serde_json::{Value, json};
 use std::{
     borrow::Cow,
-    cell::RefCell,
+    cell::{Cell, RefCell},
     error::Error,
     fs,
     path::{Path, PathBuf},
@@ -41,6 +42,7 @@ struct Tab {
     id: u64,
     view: WebView,
     blocker: Option<String>,
+    network_blocker: Rc<Cell<bool>>,
 }
 
 enum Action {
@@ -55,6 +57,7 @@ enum Action {
 
 struct Browser {
     sidebar: WebView,
+    adblock_engine: Rc<adblock::Engine>,
     tabs: Vec<Tab>,
     active: usize,
     next_id: u64,
@@ -122,6 +125,7 @@ fn start() -> Result<()> {
 
     let mut browser = Browser {
         sidebar,
+        adblock_engine: Rc::new(adblock::engine()),
         tabs: Vec::new(),
         active: 0,
         next_id: 1,
@@ -217,13 +221,23 @@ impl Browser {
             })
             .build()?;
         let blocker_enabled = self.data.borrow().prefs.ad_blocker;
+        let network_blocker = windows_ui::install_network_blocker(
+            &view,
+            self.adblock_engine.clone(),
+            blocker_enabled,
+        )?;
         let blocker = if blocker_enabled {
             Some(windows_ui::add_ad_blocker(&view)?)
         } else {
             None
         };
         view.load_url(url)?;
-        self.tabs.push(Tab { id, view, blocker });
+        self.tabs.push(Tab {
+            id,
+            view,
+            blocker,
+            network_blocker,
+        });
         self.select(self.tabs.len() - 1)?;
         Ok(())
     }
@@ -576,7 +590,7 @@ impl Browser {
             }
         }
         if old.ad_blocker != prefs.ad_blocker {
-            self.status("Saved. The ad blocker change applies when a page loads.");
+            self.status("Saved. Network blocking changed now; reload pages to update cosmetic hiding.");
         } else {
             self.status("Saved.");
         }
@@ -591,6 +605,7 @@ impl Browser {
                 windows_ui::remove_ad_blocker(&tab.view, id)?;
                 tab.blocker = None;
             }
+            tab.network_blocker.set(enabled);
         }
         Ok(())
     }
