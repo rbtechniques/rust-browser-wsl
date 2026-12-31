@@ -1,0 +1,197 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bishnoi</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#111115;font-family:'Segoe UI',system-ui,sans-serif;color:#f5f6f8}
+#app{display:flex;width:100%;height:100%;min-width:0}
+#rail{width:64px;flex:0 0 64px;height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0;background:#111115;border-right:1px solid #2a2a32;position:relative;z-index:2}
+.b-icon{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:#1d1d24;color:#d5d7de;border:1px solid #32323c;font-weight:700;font-size:14px;line-height:1;cursor:pointer;user-select:none}
+.b-icon:hover{background:#2a2a34;color:#fff;border-color:#5a5a68}
+.b-icon:active{background:#1a1a20}
+#b-logo{background:linear-gradient(135deg,#ff7a54,#fb542b);color:#fff;border-color:#fb542b;font-size:15px;box-shadow:0 6px 18px rgba(251,84,43,.25)}
+.b-sep{width:28px;height:1px;background:#2a2a32;margin:4px 0;flex:0 0 1px}
+#b-tabs{display:flex;flex-direction:column;gap:8px;align-items:center;width:100%;overflow-y:auto;overflow-x:hidden;padding:2px 0;flex:1 1 auto;min-height:0;scrollbar-width:none}
+#b-tabs::-webkit-scrollbar{display:none}
+.b-tab{position:relative;display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:#1a1a20;color:#b8bcc7;border:1px solid #2f2f38;font-family:inherit;font-weight:700;font-size:12px;line-height:1;padding:0;cursor:pointer}
+.b-tab:hover{border-color:#5a5a68;color:#fff}
+.b-tab.active{background:#fb542b;color:#fff;border-color:#fb542b;box-shadow:0 6px 16px rgba(251,84,43,.28)}
+.b-tab-close{position:absolute;top:-5px;right:-5px;width:16px;height:16px;border-radius:50%;background:#2b2b33;color:#fff;font-size:10px;font-weight:600;line-height:15px;text-align:center;display:none;border:1px solid #41414b}
+.b-tab:hover .b-tab-close,.b-tab:focus .b-tab-close{display:block}
+.b-tab-close:hover{background:#e0432b;border-color:#e0432b}
+#drawer{display:none;flex:1 1 auto;min-width:0;height:100%;background:#15151b;padding:14px 10px;overflow-y:auto;border-right:1px solid #23232b}
+body.menu-open #drawer{display:block}
+.drawer-title{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7f8492;padding:2px 8px 10px;font-weight:700}
+#b-menu button{display:block;width:100%;height:36px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:#f1f2f5;font:14px 'Segoe UI',system-ui,sans-serif;cursor:pointer;text-align:left;margin-bottom:2px}
+#b-menu button:hover{background:#303038}
+#b-menu button.danger:hover{background:#3a2222;color:#ffb4a8}
+
+#drawer form:not([hidden]){display:flex;gap:5px;margin-bottom:8px}
+#drawer input{min-width:0;width:100%;padding:6px}
+#status:empty{display:none}
+body.light{color-scheme:light;color:#24242b;background:#fff}
+.light #rail,.light #drawer{background:#f4f4f8;border-color:#dedee6}
+.light .b-icon:not(#b-logo),.light .b-tab:not(.active){background:#fff;border-color:#d4d4df;color:#30303a}
+.light #b-menu button{color:#24242b}
+.light #b-menu button:hover{background:#e4e4ef}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="rail">
+    <button type="button" class="b-icon" id="b-logo" title="Home">B</button>
+    <button type="button" class="b-icon" id="b-back" title="Back">&#8592;</button>
+    <button type="button" class="b-icon" id="b-forward" title="Forward">&#8594;</button>
+    <button type="button" class="b-icon" id="b-reload" title="Reload">&#8635;</button>
+    <div class="b-sep"></div>
+    <div id="b-tabs"></div>
+    <div class="b-sep"></div>
+    <button type="button" class="b-icon" id="b-newtab" title="New tab">+</button>
+    <button type="button" class="b-icon" id="b-menu-toggle" title="Menu" aria-controls="drawer" aria-expanded="false">&#9776;</button>
+  </div>
+  <aside id="drawer">
+    <div class="drawer-title">Menu</div>
+    <form id="address-form"><input id="b-address" aria-label="Search or enter an address" placeholder="Search or enter an address" required><button type="submit">Go</button></form>
+    <form id="find-form" hidden><input id="find-input" aria-label="Find text" placeholder="Find in page" required><button type="submit">Find</button></form>
+    <p id="status" role="status"></p>
+    <div id="b-menu">
+      <button data-action="settings">Settings</button>
+      <button data-action="find">Find in page</button>
+      <button data-action="bookmark">Bookmark this page</button>
+      <button data-action="bookmarks">Bookmarks</button>
+      <button data-action="history">History</button>
+      <button data-action="downloads">Downloads</button>
+      <button data-action="clear" class="danger">Clear browsing data</button>
+      <button data-action="devtools">Developer tools</button>
+      <button data-action="zoom">Reset zoom</button>
+      <button data-action="print">Print</button>
+      <button data-action="fullscreen">Toggle fullscreen</button>
+    </div>
+  </aside>
+</div>
+<script>
+(function() {
+  function post(action, payload) {
+    try {
+      var data = payload && typeof payload === 'object' ? Object.assign({action: action}, payload) : {action: action};
+      window.ipc.postMessage(JSON.stringify(data));
+    } catch (_) {}
+  }
+  function labelForUrl(url) {
+    if (!url || url === 'about:blank' || url === 'bishnoi://new-tab') return 'N';
+    if (url === 'bishnoi://settings') return 'S';
+    if (url === 'bishnoi://history') return 'H';
+    if (url === 'bishnoi://bookmarks') return 'K';
+    if (url === 'bishnoi://downloads') return 'D';
+    try { return ((new URL(url).hostname.replace(/^www\./, '')[0]) || 'T').toUpperCase(); } catch (_) { return 'T'; }
+  }
+  var menuOpen = false;
+  function setMenu(open) {
+    menuOpen = !!open;
+    document.body.classList.toggle('menu-open', menuOpen);
+    byId('b-menu-toggle').setAttribute('aria-expanded', String(menuOpen));
+    post('set-menu', {open: menuOpen});
+  }
+  function byId(id) { return document.getElementById(id); }
+  function bind(id, fn) { var el = byId(id); if (el) el.addEventListener('click', fn); }
+
+  bind('b-logo', function() { post('home'); });
+  bind('b-back', function() { post('back'); });
+  bind('b-forward', function() { post('forward'); });
+  bind('b-reload', function() { post('reload'); });
+  bind('b-newtab', function() { post('new-tab'); });
+  bind('b-menu-toggle', function(e) { e.stopPropagation(); setMenu(!menuOpen); });
+
+  var menu = byId('b-menu');
+  if (menu) {
+    menu.querySelectorAll('button').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var action = btn.getAttribute('data-action');
+        if (action === 'find') {
+          byId('find-form').hidden = false;
+          byId('find-input').focus();
+          return;
+        }
+        if (action === 'clear' && !confirm('Clear browsing history, cookies, and cached data?')) return;
+        if (menuOpen && action !== 'clear') setMenu(false);
+        if (action) post(action);
+      });
+    });
+  }
+  document.addEventListener('click', function(e) {
+    if (!menuOpen) return;
+    var t = e.target;
+    if (t && t.closest && (t.closest('#drawer') || t.closest('#b-menu-toggle'))) return;
+    setMenu(false);
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && menuOpen) setMenu(false);
+  });
+
+  window.updateTabs = function(tabs, activeIndex) {
+    var list = byId('b-tabs');
+    if (!list) return;
+    // Abort if same state already rendered (prevents unnecessary reflow)
+    if (list.dataset.activeIndex === String(activeIndex) && list.dataset.tabsJson === JSON.stringify(tabs)) return;
+    if (document.activeElement !== byId('b-address')) {
+      var tab = tabs[activeIndex];
+      byId('b-address').value = tab && !tab.url.startsWith('bishnoi://') ? tab.url : '';
+    }
+    list.dataset.activeIndex = String(activeIndex);
+    list.dataset.tabsJson = JSON.stringify(tabs);
+    // Use DocumentFragment for efficient batch DOM update
+    var fragment = document.createDocumentFragment();
+    (tabs || []).forEach(function(tab, idx) {
+      var el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'b-tab' + (idx === activeIndex ? ' active' : '');
+      el.setAttribute('aria-pressed', String(idx === activeIndex));
+      el.addEventListener('keydown', function(e) {
+        if (e.key === 'Delete') post('close-tab', {tabId: tab.id});
+      });
+      el.title = (tab.title || 'New Tab') + ' \u2014 ' + (tab.url || 'bishnoi://new-tab');
+      var label = document.createElement('span');
+      label.textContent = labelForUrl(tab.url);
+      el.appendChild(label);
+      var close = document.createElement('span');
+      close.className = 'b-tab-close';
+      close.textContent = '\u00d7';
+      close.title = 'Close tab';
+      close.addEventListener('click', function(e) { e.stopPropagation(); post('close-tab', {tabId: tab.id}); });
+      el.appendChild(close);
+      el.addEventListener('click', function() { post('switch-tab', {tabId: tab.id}); });
+      fragment.appendChild(el);
+    });
+    // Clear list and append fragment in one operation
+    while (list.firstChild) list.removeChild(list.firstChild);
+    list.appendChild(fragment);
+  };
+  window.setMenuOpen = function(open) {
+    menuOpen = !!open;
+    document.body.classList.toggle('menu-open', menuOpen);
+    byId('b-menu-toggle').setAttribute('aria-expanded', String(menuOpen));
+  };
+
+  byId('address-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var input = byId('b-address');
+    if (!input.value.trim()) return;
+    setMenu(false);
+    post('navigate', {url: input.value});
+  });
+  byId('find-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    post('find', {query: byId('find-input').value});
+  });
+  window.setStatus = function(message) { byId('status').textContent = message; };
+  window.setTheme = function(dark) { document.body.classList.toggle('light', !dark); };
+  post('request-tabs');
+
+})();
+</script>
+</body>
+</html>
