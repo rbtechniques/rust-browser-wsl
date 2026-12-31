@@ -1,4 +1,4 @@
-function (query) {
+function (query, backward) {
     const root = document.body;
     if (!root) return;
     const selection = window.getSelection();
@@ -27,7 +27,10 @@ function (query) {
     }
     const current = matches.findIndex(({ node, start }) =>
         node === selection.anchorNode && start === selection.anchorOffset && selection.toString().toLowerCase() === needle);
-    const { node, start } = matches[(current + 1) % matches.length];
+    const next = backward
+        ? (current < 0 ? matches.length - 1 : (current - 1 + matches.length) % matches.length)
+        : (current + 1) % matches.length;
+    const { node, start } = matches[next];
     const range = document.createRange();
     range.setStart(node, start);
     range.setEnd(node, Math.min(node.length, start + query.length));

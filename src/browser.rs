@@ -30,9 +30,9 @@ const TOOLBAR_URL: &str = "http://bishnoi.ui.invalid/toolbar";
 const TOOLBAR_PROTOCOL_URL: &str = "bishnoi://ui.invalid/toolbar";
 const SIDEBAR_URL: &str = "http://bishnoi.ui.invalid/sidebar";
 const SIDEBAR_PROTOCOL_URL: &str = "bishnoi://ui.invalid/sidebar";
-const RAIL: f64 = 64.0;
-const MENU: f64 = 320.0;
-const TOOLBAR_HEIGHT: f64 = 56.0;
+const RAIL: f64 = 52.0;
+const MENU: f64 = 280.0;
+const TOOLBAR_HEIGHT: f64 = 46.0;
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
 #[derive(Default)]
@@ -688,9 +688,10 @@ impl Browser {
             "find" => {
                 if let Some(query) = msg["query"].as_str().filter(|q| !q.trim().is_empty()) {
                     self.view().evaluate_script(&format!(
-                        "({})({})",
+                        "({})({},{})",
                         include_str!("find.js"),
-                        json!(query)
+                        json!(query),
+                        msg["backward"].as_bool().unwrap_or(false)
                     ))?;
                 }
             }
