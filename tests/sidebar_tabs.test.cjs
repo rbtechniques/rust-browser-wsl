@@ -121,3 +121,87 @@ test('tabs can be reordered by drag or keyboard while keeping tab focus', () => 
   window.updateTabs([{id:4,url:'about:blank',title:'No audio support',audioSupported:false}],0);
   assert.equal(document.getElementById('toggle-mute').disabled, true);
 });
+
+test('tab search opens, filters and switches matches using the keyboard', () => {
+  const script = fs.readFileSync('src/sidebar.html', 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+  const document = {activeElement:null, body:{classList:{toggle(){}}}, addEventListener(){}, querySelectorAll(){return [];}};
+  function element() {
+    return {children:[], dataset:{}, events:{}, value:'', hidden:false, classList:{add(){},remove(){},toggle(){}},
+      get firstChild(){return this.children[0];},
+      removeChild(child){this.children.splice(this.children.indexOf(child), 1);},
+      appendChild(child){if (child.fragment) this.children.push(...child.children); else this.children.push(child);},
+      setAttribute(){}, addEventListener(key, fn){this.events[key]=fn;}, querySelectorAll(){return [];},
+      focus(){document.activeElement=this;}, select(){this.selected=true;}};
+  }
+  const nodes = new Map();
+  document.getElementById = id => {if (!nodes.has(id)) nodes.set(id,element()); return nodes.get(id);};
+  document.createElement = element;
+  document.createDocumentFragment = () => {const el=element(); el.fragment=true; return el;};
+  const messages = [];
+  const window = {ipc:{postMessage:value=>messages.push(JSON.parse(value))}};
+  vm.runInNewContext(script, {document,window,URL});
+  messages.shift();
+  window.updateTabs([{id:1,url:'https://first.example/',title:'First'}, {id:2,url:'https://work.example/',title:'Work notes'}, {id:3,url:'https://work.example/chat',title:'Work chat'}],0);
+  window.setMenuOpen(true);
+  window.openTabSearch();
+  const filter = document.getElementById('tab-filter');
+  const expanded = document.getElementById('expanded-tabs');
+  assert.equal(document.getElementById('tab-list').open, true);
+  assert.equal(document.activeElement, filter);
+  assert.equal(filter.selected, true);
+  filter.value = 'work'; filter.events.input();
+  assert.equal(expanded.children[0].hidden, true);
+  filter.events.keydown({key:'ArrowDown',preventDefault(){}});
+  assert.equal(document.activeElement, expanded.children[1]);
+  expanded.children[1].events.keydown({key:'ArrowDown',preventDefault(){}});
+  assert.equal(document.activeElement, expanded.children[2]);
+  expanded.children[2].events.keydown({key:'ArrowUp',preventDefault(){}});
+  expanded.children[1].events.keydown({key:'ArrowUp',preventDefault(){}});
+  assert.equal(document.activeElement, filter);
+  filter.events.keydown({key:'Enter',preventDefault(){}});
+  assert.deepEqual(messages.shift(), {action:'set-menu',open:false});
+  assert.deepEqual(messages.shift(), {action:'switch-tab',tabId:2});
+  filter.value = 'no match'; filter.events.input();
+  filter.events.keydown({key:'Enter',preventDefault(){}});
+  assert.equal(messages.length, 0);
+});
+
+test('recently closed entries reopen by identity and can be cleared', () => {
+  const script = fs.readFileSync('src/sidebar.html', 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+  const document = {activeElement:null,body:{classList:{toggle(){}}},addEventListener(){}};
+  function element() {
+    return {children:[],dataset:{},events:{},value:'',
+      get firstChild(){return this.children[0];},
+      removeChild(child){this.children.splice(this.children.indexOf(child),1);},
+      appendChild(child){this.children.push(child);},setAttribute(){},querySelectorAll(){return [];},
+      addEventListener(key,fn){this.events[key]=fn;},focus(){document.activeElement=this;}};
+  }
+  const nodes = new Map();
+  document.getElementById = id => {if (!nodes.has(id)) nodes.set(id,element()); return nodes.get(id);};
+  document.createElement = element;
+  const messages = [];
+  const window = {ipc:{postMessage:value=>messages.push(JSON.parse(value))}};
+  vm.runInNewContext(script,{document,window,URL});
+  messages.shift();
+  window.updateClosedTabs([]);
+  assert.equal(document.getElementById('closed-empty').hidden,false);
+  assert.equal(document.getElementById('clear-closed').disabled,true);
+  const entries = [{id:20,url:'https://example.com/',title:'<script>one</script>',pinned:true,extensionMode:true}, {id:19,url:'https://example.com/',title:'Other'}];
+  window.updateClosedTabs(entries);
+  const list = document.getElementById('closed-tabs');
+  assert.equal(list.children.length,2);
+  assert.equal(list.children[0].children[0].textContent,'◆ <script>one</script>');
+  assert.match(list.children[0].children[1].textContent,/Extensions profile/);
+  list.children[1].focus();
+  window.updateClosedTabs(entries);
+  assert.equal(document.activeElement,list.children[1]);
+  window.setMenuOpen(true);
+  list.children[1].events.click();
+  assert.deepEqual(messages.shift(),{action:'set-menu',open:false});
+  assert.deepEqual(messages.shift(),{action:'reopen-closed-tab',tabId:19});
+  document.getElementById('clear-closed').events.click();
+  assert.deepEqual(messages.shift(),{action:'clear-closed-tabs'});
+  window.updateClosedTabs([]);
+  assert.equal(list.children.length,0);
+  assert.equal(document.getElementById('clear-closed').disabled,true);
+});

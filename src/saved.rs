@@ -88,6 +88,17 @@ impl Saved {
         true
     }
 
+    pub fn toggle_bookmark(&mut self, url: &str, title: &str) -> bool {
+        if web_url(url).is_none() {
+            return false;
+        }
+        if let Some(index) = self.bookmarks.iter().position(|entry| entry == url) {
+            self.remove_bookmark(index, url)
+        } else {
+            self.add_bookmark(url.to_owned(), title)
+        }
+    }
+
     pub fn rename_bookmark(
         &mut self,
         index: usize,
@@ -184,6 +195,16 @@ pub fn valid_shortcuts(shortcuts: &[Shortcut]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn toggling_a_bookmark_preserves_other_titles_and_rejects_internal_pages() {
+        let mut saved = Saved::default();
+        assert!(saved.toggle_bookmark("https://one.example/", "One"));
+        assert!(saved.toggle_bookmark("https://two.example/", "Two"));
+        assert!(saved.toggle_bookmark("https://one.example/", "Ignored"));
+        assert_eq!(saved.bookmarks, ["https://two.example/"]);
+        assert_eq!(saved.bookmark_title(0), Some("Two"));
+        assert!(!saved.toggle_bookmark("bishnoi://settings", "Settings"));
+    }
     #[test]
     fn legacy_bookmarks_keep_addresses_and_titles_stay_aligned() {
         let mut saved: Saved = serde_json::from_str(
