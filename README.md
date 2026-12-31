@@ -4,11 +4,30 @@
 
 Tiny Rust web browser. Fast? We try. Private? Tracker blocker helps.
 
-## Needs
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:43635f4fb02a25eb9f52c4c19020cb53697f9c84886e148872a49e85ee30869b -->
+
+## Desktop requirements
 
 - Windows
 - Rust toolchain
 - WebView2 Runtime
+
+## Android
+
+The Android app is a separate native WebView application for Android 8.0 (API 26) and later. With JDK 17 and Android SDK Platform 35 installed, build an installable debug APK with:
+
+```sh
+cd android
+./gradlew :app:assembleDebug
+```
+
+The APK is at `android/app/build/outputs/apk/debug/app-debug.apk`. Debug builds use a development signing key and are intended for testing, not store release.
+
+Android supports tabs, reopening and duplicating tabs, search, history, bookmarks, downloads, page sharing, find, zoom and clearing browsing data. History and bookmarks are kept only for the current session. The Windows ad blocker, extensions, and some desktop tab management features are not yet available on Android. Android uses its system WebView and download manager; keeping the system WebView updated is recommended.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Run
 
