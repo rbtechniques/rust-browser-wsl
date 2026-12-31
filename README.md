@@ -55,7 +55,25 @@ cargo run
 
 <!-- coderabbit-ai-generated-section:v1:c4a46c3002581391c2895f750af5b2b4f6a129e0643b0f873a91451da6a86447 -->
 
-- Use Back, Forward, Reload, and Home beside the address bar. Enter an address or search from the toolbar, new tab page, or toolbar menu.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a4dcb6935c2fbeb20cb338698cdac3d5f44afd48cb19e67ca844b9c163466d5d -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:851b3f6bbf7b130102b4aaec21d78d556854cb6e49715071d4404d951c01610a -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:13d3f4c5c432fc51ba6b2ee7468e208f1fbcc1fd81a0e764046e3fda82f1db71 -->
+
+- Use Back, Forward, Reload, and Home beside the address bar. Back and Forward are available when the current tab has a page in that direction. Press Alt+Home to open the new tab page. Enter an address or search from the toolbar, new tab page, or toolbar menu. Use the copy button to copy the loaded web page’s address, or the star to save or remove it from bookmarks; a filled star shows that the page is saved.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -80,7 +98,13 @@ cargo run
 
 <!-- coderabbit-ai-generated-section:v1:94099c979f3673733e083f9cba3c132617577765c4c6e98c9b4d48c2ddfe94f7 -->
 
-- Use the sidebar to open, switch, and close tabs. Pin the current tab from the menu to keep it at the top; unpin it from the same control. Drag tabs or use Alt+Shift+Up/Down to reorder within the pinned or unpinned group. Pinned tabs can still be closed normally. Tabs that play audio show an indicator; click it or press M on a focused tab to mute or unmute it. The menu also controls the active tab’s audio. Mute lasts until the tab is closed and requires a compatible WebView2 runtime. Search open tabs from the toolbar menu by title or address. Each tab keeps its own page and Back/Forward history. Press Delete on a focused tab to close it.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:071419343c10f1e5f4e0d39693b0169e2b4ff55f58115f433671f5d800fcf97b -->
+
+- Use the sidebar to open, switch, and close tabs. Pin the current tab from the menu to keep it at the top; unpin it from the same control. Drag tabs or use Alt+Shift+Up/Down to reorder within the pinned or unpinned group. Pinned tabs can still be closed normally. Tabs that play audio show an indicator; click it or press M on a focused tab to mute or unmute it. The menu also controls the active tab’s audio. Mute lasts until the tab is closed and requires a compatible WebView2 runtime. Press Ctrl+Shift+A or choose Search tabs in the menu to find open tabs by title or address; press Enter for the first match or use the arrow keys to browse results. Each tab keeps its own page and Back/Forward history. Press Delete on a focused tab to close it.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -99,7 +123,19 @@ cargo run
 
 <!-- coderabbit-ai-generated-section:v1:f76e484e833f907c3806e13c2fbac703290b1a0f18fc8e542bb4a1b06302f2c6 -->
 
-- Open the menu for Settings, History, Bookmarks, Downloads, page commands, and a list of keyboard shortcuts. Use Ctrl+L for the address bar, Ctrl+T/W to open/close a tab, Ctrl+Shift+T to reopen a tab, Ctrl+Tab or Ctrl+Shift+Tab to switch tabs, Ctrl+F to find, and Ctrl+R or F5 to reload. Ctrl+D bookmarks, Ctrl+H opens history, Ctrl+J opens downloads, and Alt+Left/Right navigates back/forward.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:32d04c79b721b87e1ec9311394479a0c17c0f12dfbe3ff1446e207a746223aa2 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:2fa84171b06825a52a6ae092d79f6f3e96f3739530f63328b92741038df31aac -->
+
+- Open the menu for Settings, History, Bookmarks, Downloads, page commands, and a list of keyboard shortcuts. Use Ctrl+L for the address bar, Ctrl+T/W to open/close a tab, Ctrl+Shift+T to reopen a tab, Ctrl+Tab or Ctrl+Shift+Tab to switch tabs, Ctrl+F to find, and Ctrl+R or F5 to reload. Ctrl+D bookmarks, Ctrl+H opens history, Ctrl+J opens downloads, and Alt+Left/Right navigates back/forward. Ctrl+1–8 selects a tab by its current position (including pinned tabs), Ctrl+9 selects the last tab, and Ctrl+Page Up/Down switches to the previous/next tab. Use Ctrl++ or Ctrl+- to change the current tab’s zoom and Ctrl+0 to reset it; the numeric keypad also works.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
@@ -110,7 +146,13 @@ cargo run
 
 <!-- coderabbit-ai-generated-section:v1:d65950dd2a1ed89264072bde5aeb96ab54023bc8f7b947aba61e4874c2405b21 -->
 
-- Use the menu to reopen up to 20 recently closed tabs, switch tabs, close other tabs or tabs below the current tab, and zoom in or out. Reopening restores the address, profile, and pinned state, not the tab's navigation history. Use **Save open tabs** to keep up to 50 tab addresses, profiles, and pinned states on this device, **Open saved tabs** to add them to the current window, and **Remove saved tabs** to delete the saved set. Saved tabs are not removed by clearing browsing data; form data and navigation history are not restored.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:5f7eccbf44827a5a703d99007e5ca9330b470c3f53222c4e948b2bc7bea6d74b -->
+
+- Use **Recently closed** in the menu to choose from up to 20 tabs closed in this session, or use Ctrl+Shift+T to reopen the latest. Clear the recently closed list from the same menu. Reopening restores the address, profile, and pinned state, not the tab's navigation history. The menu also switches tabs, closes other tabs or tabs below the current tab, and changes zoom. Use **Save open tabs** to keep up to 50 tab addresses, profiles, and pinned states on this device, **Open saved tabs** to add them to the current window, and **Remove saved tabs** to delete the saved set. Saved tabs are not removed by clearing browsing data; form data and navigation history are not restored.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

@@ -13,8 +13,8 @@ function page(path) {
     body: { classList: { toggle() {} } },
     getElementById(id) {
       if (!elements.has(id)) elements.set(id, {
-        value: '', events: {},
-        setAttribute() {},
+        value: '', events: {}, attributes: {}, dataset: {},
+        setAttribute(name, value) { this.attributes[name] = value; },
         querySelectorAll() { return []; },
         addEventListener(name, fn) { this.events[name] = fn; },
         select() { this.selected = true; },
@@ -26,7 +26,7 @@ function page(path) {
   };
   const messages = [];
   const window = { ipc: { postMessage: value => messages.push(JSON.parse(value)) } };
-  vm.runInNewContext(script, { window, document });
+  vm.runInNewContext(script, { window, document, setTimeout: () => 1, clearTimeout() {} });
   return { document, window, messages, element: id => document.getElementById(id) };
 }
 
@@ -134,6 +134,32 @@ test('toolbar navigation controls send their corresponding browser actions', () 
   assert.match(sidebar, /<div class="b-icon" id="b-logo" aria-hidden="true">/);
 });
 
+test('navigation availability follows active tab and changes to its history', () => {
+  const {window, element, messages} = page('src/toolbar.html');
+  messages.shift();
+  const back = element('back');
+  const forward = element('forward');
+  window.updateAddress({id:1, url:'https://one.example/', canGoBack:false, canGoForward:false});
+  assert.equal(back.disabled, true);
+  assert.equal(forward.disabled, true);
+  window.updateAddress({id:1, url:'https://one.example/next', canGoBack:true, canGoForward:false});
+  assert.equal(back.disabled, false);
+  assert.equal(forward.disabled, true);
+  window.updateAddress({id:1, url:'https://one.example/', canGoBack:false, canGoForward:true});
+  assert.equal(back.disabled, true);
+  assert.equal(forward.disabled, false);
+  window.updateAddress({id:2, url:'https://two.example/', canGoBack:true, canGoForward:true});
+  assert.equal(back.disabled, false);
+  assert.equal(forward.disabled, false);
+  // A failed native state query leaves navigation available as a fallback.
+  window.updateAddress({id:2, url:'https://two.example/'});
+  assert.equal(back.disabled, false);
+  assert.equal(forward.disabled, false);
+  window.updateAddress(null);
+  assert.equal(back.disabled, true);
+  assert.equal(forward.disabled, true);
+});
+
 test('toolbar menu button requests the correct open state', () => {
   const {window, element, messages} = page('src/toolbar.html');
   messages.shift();
@@ -144,4 +170,50 @@ test('toolbar menu button requests the correct open state', () => {
   assert.deepEqual(messages.pop(), {action:'set-menu', open:false});
   element('address').events.mousedown();
   assert.deepEqual(messages.pop(), {action:'set-menu', open:false});
+});
+
+test('bookmark control reflects the active page and sends its identity', () => {
+  const {window, element, messages} = page('src/toolbar.html');
+  messages.shift();
+  const bookmark = element('bookmark');
+  window.updateAddress({id:1, url:'https://example.com/', bookmarkable:true, bookmarked:false});
+  assert.equal(bookmark.disabled, false);
+  assert.equal(bookmark.attributes['aria-label'], 'Bookmark this page');
+  assert.equal(bookmark.attributes['aria-pressed'], 'false');
+  bookmark.events.click();
+  assert.deepEqual(messages.pop(), {action:'toggle-bookmark', tabId:1, url:'https://example.com/'});
+  window.updateAddress({id:1, url:'https://example.com/', bookmarkable:true, bookmarked:true});
+  assert.equal(bookmark.attributes['aria-label'], 'Remove bookmark');
+  assert.equal(bookmark.attributes['aria-pressed'], 'true');
+  window.updateAddress({id:2, url:'bishnoi://settings', bookmarkable:false, bookmarked:false});
+  assert.equal(bookmark.disabled, true);
+  bookmark.events.click();
+  assert.equal(messages.length, 0);
+});
+
+test('copy control uses the loaded page, reports results, and ignores stale feedback', () => {
+  const {document, window, element, messages} = page('src/toolbar.html');
+  messages.shift();
+  const copy = element('copy-address');
+  const input = element('address');
+  window.updateAddress({id:1,url:'https://example.com/page',bookmarkable:true});
+  assert.equal(copy.disabled,false);
+  input.focus(); input.value = 'unfinished search';
+  copy.events.click();
+  assert.deepEqual(messages.pop(),{action:'copy-page-address',tabId:1,url:'https://example.com/page'});
+  assert.equal(input.value,'unfinished search');
+  window.copyAddressResult(true,1,'https://example.com/page');
+  assert.equal(copy.dataset.copyState,'success');
+  assert.equal(element('copy-status').textContent,'Page address copied');
+  window.updateAddress({id:2,url:'https://other.example/',bookmarkable:true});
+  assert.equal(copy.dataset.copyState,undefined);
+  window.copyAddressResult(true,1,'https://example.com/page');
+  assert.equal(copy.dataset.copyState,undefined);
+  window.copyAddressResult(false,2,'https://other.example/');
+  assert.equal(copy.dataset.copyState,'failure');
+  assert.equal(element('copy-status').textContent,'Could not copy page address');
+  window.updateAddress({id:3,url:'bishnoi://new-tab',bookmarkable:false});
+  assert.equal(copy.disabled,true);
+  copy.events.click();
+  assert.equal(messages.length,0);
 });

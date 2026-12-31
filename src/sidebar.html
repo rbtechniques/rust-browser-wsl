@@ -13,6 +13,9 @@ html,body{background:#101017;color:#f3f1f9}#rail{background:#14131c;border-color
 /* The same controls render in a separate floating menu view. */
 body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mode #rail{display:none}body.menu-mode #drawer{display:block;width:100%;height:100%;padding:8px 6px 14px;background:#191919;border:1px solid #393939;border-radius:12px;overflow-y:auto}body.menu-mode .drawer-title{font-size:15px;padding:8px 12px 12px;color:#f1f1f1}body.menu-mode #b-menu button{display:flex;align-items:center;height:36px;padding:0 12px;gap:12px;color:#f1f1f1;font-size:13px}body.menu-mode #b-menu button::before{content:'·';display:inline-grid;place-items:center;width:18px;font-size:20px;color:#aaa;flex:none}body.menu-mode #b-menu button::after{content:attr(data-key);margin-left:auto;color:#aaa;font-size:12px}body.menu-mode #b-menu button:hover{background:#343434}body.menu-mode .menu-group{border-top:1px solid #383838;margin:8px -6px 5px;padding:10px 18px 2px;color:#a9a9ad}body.menu-mode .tab-list,body.menu-mode .key-help{margin:8px 2px;border-top:1px solid #383838;padding-top:6px}body.menu-mode .tab-list summary,body.menu-mode .key-help summary{padding:9px 10px;cursor:pointer;color:#e5e5e7;border-radius:8px;font-size:13px}body.menu-mode .tab-list summary:hover,body.menu-mode .key-help summary:hover{background:#343434}body.menu-mode .reorder-hint{margin-top:8px}body.menu-mode #tab-filter{margin:0 0 8px}body.menu-mode #expanded-tabs{margin-bottom:8px}body.menu-mode .zoom-row{display:flex;align-items:center;gap:2px;border-top:1px solid #383838;border-bottom:1px solid #383838;margin:6px -6px;padding:5px 12px;color:#e9e9eb;font-size:13px}body.menu-mode .zoom-row>span{flex:1;padding-left:28px}body.menu-mode #b-menu .zoom-row button{display:grid;place-items:center;width:33px;min-width:33px;height:32px;padding:0;margin:0;text-align:center}body.menu-mode #b-menu .zoom-row button::before,body.menu-mode #b-menu .zoom-row button::after{content:none}body.menu-mode #b-menu .zoom-row #zoom-value{width:52px;min-width:52px;font-size:12px}body.menu-mode #b-menu [data-action="new-tab"]::before{content:'⊞'}body.menu-mode #b-menu [data-action="reopen-tab"]::before{content:'↶'}body.menu-mode #b-menu [data-action="history"]::before{content:'◷'}body.menu-mode #b-menu [data-action="bookmarks"]::before,body.menu-mode #b-menu [data-action="bookmark"]::before{content:'☆'}body.menu-mode #b-menu [data-action="downloads"]::before{content:'↓'}body.menu-mode #b-menu [data-action="settings"]::before{content:'⚙'}body.menu-mode #b-menu [data-action="find"]::before{content:'⌕'}body.menu-mode #b-menu [data-action="add-shortcut"]::before{content:'⊕'}body.menu-mode #b-menu [data-action="pin-tab"]::before{content:'⌖'}body.menu-mode #b-menu [data-action="toggle-mute"]::before{content:'♫'}body.menu-mode #b-menu [data-action="duplicate-tab"]::before{content:'▣'}body.menu-mode #b-menu [data-action="save-session"]::before{content:'⇩'}body.menu-mode #b-menu [data-action="open-session"]::before{content:'↗'}body.menu-mode #b-menu [data-action="remove-session"]::before{content:'×'}body.menu-mode #b-menu button:disabled{opacity:.45;cursor:default}body.menu-mode #b-menu [data-action="previous-tab"]::before{content:'↑'}body.menu-mode #b-menu [data-action="next-tab"]::before{content:'↓'}body.menu-mode #b-menu [data-action="close-other-tabs"]::before{content:'⊟'}body.menu-mode #b-menu [data-action="close-tabs-right"]::before{content:'⇣'}body.menu-mode #b-menu [data-action="print"]::before{content:'▤'}body.menu-mode #b-menu [data-action="devtools"]::before{content:'⌘'}body.menu-mode #b-menu [data-action="clear"]::before{content:'⌫'}
 </style>
+<style>
+.closed-list{margin:8px 2px;border-top:1px solid #383838;padding-top:6px}.closed-list summary{padding:9px 10px;cursor:pointer;color:#e5e5e7;border-radius:8px;font-size:13px}.closed-list summary:hover{background:#343434}#closed-tabs{display:flex;flex-direction:column;gap:4px}.closed-tab{width:100%;display:flex;flex-direction:column;gap:4px;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:#eee;text-align:left;cursor:pointer}.closed-tab:hover,.closed-tab:focus-visible{background:#343434}.closed-tab:focus-visible,#clear-closed:focus-visible{outline:2px solid #c1b5ff;outline-offset:1px}.closed-tab-name,.closed-tab-url{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.closed-tab-name{font:600 13px 'Segoe UI',system-ui,sans-serif}.closed-tab-url{color:#aaa;font:11px 'Segoe UI',system-ui,sans-serif}#closed-empty{margin:8px 10px;color:#aaa;font-size:12px}#clear-closed{margin:6px 0;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#c8c3d5;cursor:pointer}#clear-closed:hover{background:#343434}#clear-closed:disabled{opacity:.45;cursor:default}
+</style>
 </head>
 <body>
 <div id="app">
@@ -40,6 +43,7 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
       <button data-action="history" data-key="Ctrl+H">History</button>
       <button data-action="downloads" data-key="Ctrl+J">Downloads</button>
       <div class="menu-group">Tabs</div>
+      <button data-action="search-tabs" data-key="Ctrl+Shift+A">Search tabs</button>
       <button data-action="pin-tab" id="pin-tab">Pin tab</button>
       <button data-action="toggle-mute" id="toggle-mute" disabled>Mute tab</button>
       <button data-action="duplicate-tab">Duplicate tab</button>
@@ -51,14 +55,20 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
       <button data-action="close-other-tabs">Close other tabs</button>
       <button data-action="close-tabs-right">Close tabs below</button>
       <div class="menu-group">Page</div>
-      <div class="zoom-row"><span>Zoom</span><button type="button" data-action="zoom-out" aria-label="Zoom out">−</button><button type="button" data-action="zoom" id="zoom-value" aria-label="Reset zoom">100%</button><button type="button" data-action="zoom-in" aria-label="Zoom in">+</button><button type="button" data-action="fullscreen" aria-label="Toggle fullscreen">⛶</button></div>
+      <div class="zoom-row"><span>Zoom</span><button type="button" data-action="zoom-out" aria-label="Zoom out" title="Zoom out (Ctrl+-)">−</button><button type="button" data-action="zoom" id="zoom-value" aria-label="Reset zoom" title="Reset zoom (Ctrl+0)">100%</button><button type="button" data-action="zoom-in" aria-label="Zoom in" title="Zoom in (Ctrl++)">+</button><button type="button" data-action="fullscreen" aria-label="Toggle fullscreen">⛶</button></div>
       <button data-action="print" data-key="Ctrl+P">Print</button>
       <button data-action="devtools">Developer tools</button>
       <div class="menu-group">Settings &amp; privacy</div>
       <button data-action="settings">Settings</button>
       <button data-action="clear" class="danger">Clear browsing data</button>
     </div>
-    <details class="tab-list"><summary>Open tabs</summary>
+    <details class="closed-list"><summary>Recently closed</summary>
+    <p id="closed-empty">No recently closed tabs.</p>
+    <div id="closed-tabs"></div>
+    <button type="button" id="clear-closed" disabled>Clear recently closed</button>
+    </details>
+    <details class="tab-list" id="tab-list"><summary>Open tabs</summary>
+    <p class="reorder-hint">Press Enter to open the first match, or use ↑/↓ to browse matches.</p>
     <p class="reorder-hint">Drag tabs to reorder, or focus a tab and press Alt+Shift+↑/↓. Pinned tabs stay at the top. Press M on a focused tab to mute or unmute it.</p>
     <input id="tab-filter" type="search" aria-label="Search open tabs" placeholder="Search open tabs">
     <div id="expanded-tabs"></div>
@@ -68,13 +78,17 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
       <div><dt>Address bar</dt><dd>Ctrl+L</dd></div>
       <div><dt>New / close tab</dt><dd>Ctrl+T / W</dd></div>
       <div><dt>Reopen closed tab</dt><dd>Ctrl+Shift+T</dd></div>
-      <div><dt>Next / previous tab</dt><dd>Ctrl+Tab / Ctrl+Shift+Tab</dd></div>
+      <div><dt>Next / previous tab</dt><dd>Ctrl+Tab / Ctrl+Shift+Tab<br>Ctrl+Page Down / Page Up</dd></div>
+      <div><dt>Go to tab 1–8 / last tab</dt><dd>Ctrl+1–8 / Ctrl+9</dd></div>
+      <div><dt>Search tabs</dt><dd>Ctrl+Shift+A</dd></div>
       <div><dt>Move focused tab</dt><dd>Alt+Shift+↑ / ↓</dd></div>
       <div><dt>Reload</dt><dd>Ctrl+R / F5</dd></div>
+      <div><dt>Zoom in / out / reset</dt><dd>Ctrl++ / − / 0</dd></div>
       <div><dt>Find in page</dt><dd>Ctrl+F</dd></div>
       <div><dt>Bookmark page</dt><dd>Ctrl+D</dd></div>
       <div><dt>History / downloads</dt><dd>Ctrl+H / J</dd></div>
       <div><dt>Back / forward</dt><dd>Alt+← / →</dd></div>
+      <div><dt>Home</dt><dd>Alt+Home</dd></div>
     </dl></details>
   </aside>
 </div>
@@ -101,6 +115,34 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
     byId('open-saved-tabs').disabled = !sessionAvailable;
     byId('remove-saved-tabs').disabled = !sessionAvailable;
   };
+  window.updateClosedTabs = function(tabs) {
+    var list = byId('closed-tabs');
+    var state = JSON.stringify(tabs);
+    byId('closed-empty').hidden = tabs.length > 0;
+    byId('clear-closed').disabled = tabs.length === 0;
+    if (list.dataset.tabsJson === state) return;
+    list.dataset.tabsJson = state;
+    var focused = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.closedId;
+    var restoreFocus = null;
+    while (list.firstChild) list.removeChild(list.firstChild);
+    tabs.forEach(function(tab) {
+      var button = document.createElement('button');
+      button.type = 'button'; button.className = 'closed-tab'; button.dataset.closedId = String(tab.id);
+      var name = document.createElement('span'); name.className = 'closed-tab-name';
+      name.textContent = (tab.pinned ? '◆ ' : '') + (tab.title || tab.url);
+      var address = document.createElement('span'); address.className = 'closed-tab-url';
+      address.textContent = tab.url + (tab.extensionMode ? ' · Extensions profile' : '');
+      button.appendChild(name); button.appendChild(address);
+      button.title = tab.url;
+      button.addEventListener('click', function() {
+        if (menuOpen) setMenu(false);
+        post('reopen-closed-tab', {tabId:tab.id});
+      });
+      list.appendChild(button);
+      if (focused === String(tab.id)) restoreFocus = button;
+    });
+    if (restoreFocus) restoreFocus.focus();
+  };
   var draggedTab = null;
   var draggedPinned = false;
   function clearDropMarks() {
@@ -120,6 +162,7 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
 
   bind('b-newtab', function() { post('new-tab'); });
   bind('b-downloads', function() { if (menuOpen) setMenu(false); post('downloads'); });
+  bind('clear-closed', function() { post('clear-closed-tabs'); });
 
   var menu = byId('b-menu');
   if (menu) {
@@ -128,6 +171,10 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
         var action = btn.getAttribute('data-action');
         if (action === 'find') {
           window.openFind();
+          return;
+        }
+        if (action === 'search-tabs') {
+          window.openTabSearch();
           return;
         }
         if (action === 'clear' && !confirm('Clear browsing history, cookies, and cached data?')) return;
@@ -158,6 +205,29 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
     byId('no-matching-tabs').hidden = !query || visible > 0;
   }
   byId('tab-filter').addEventListener('input', filterTabs);
+  function visibleTabs() {
+    return Array.from(byId('expanded-tabs').children).filter(function(tab) { return !tab.hidden; });
+  }
+  function switchTab(id) {
+    if (menuOpen) setMenu(false);
+    post('switch-tab', {tabId:id});
+  }
+  byId('tab-filter').addEventListener('keydown', function(e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    var first = visibleTabs()[0];
+    if (e.key === 'ArrowDown' && first) {
+      e.preventDefault(); first.focus();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (first) switchTab(Number(first.dataset.tabId));
+    }
+  });
+  window.openTabSearch = function() {
+    byId('tab-list').open = true;
+    var input = byId('tab-filter');
+    input.focus();
+    input.select();
+  };
 
   window.updateTabs = function(tabs, activeIndex) {
     var list = byId('b-tabs');
@@ -200,6 +270,14 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
         el.setAttribute('aria-keyshortcuts', 'Alt+Shift+ArrowUp Alt+Shift+ArrowDown' + (tab.audioSupported ? ' M' : ''));
         el.addEventListener('keydown', function(e) {
           if (e.key === 'Delete') post('close-tab', {tabId: tab.id});
+          if (expanded && !e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+            var visible = visibleTabs();
+            var index = visible.indexOf(el);
+            var nextVisible = index + (e.key === 'ArrowUp' ? -1 : 1);
+            e.preventDefault();
+            if (nextVisible >= 0 && nextVisible < visible.length) visible[nextVisible].focus();
+            else if (e.key === 'ArrowUp' && index === 0) byId('tab-filter').focus();
+          }
           if (tab.audioSupported && e.key.toLowerCase() === 'm' && !e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
             e.preventDefault(); post('toggle-tab-audio', {tabId:tab.id});
           }
@@ -266,7 +344,7 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
         close.setAttribute('aria-hidden', 'true');
         close.addEventListener('click', function(e) { e.stopPropagation(); post('close-tab', {tabId: tab.id}); });
         el.appendChild(close);
-        el.addEventListener('click', function() { post('switch-tab', {tabId: tab.id}); });
+        el.addEventListener('click', function() { switchTab(tab.id); });
         fragment.appendChild(el);
       });
       while (container.firstChild) container.removeChild(container.firstChild);

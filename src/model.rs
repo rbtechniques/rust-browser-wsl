@@ -135,7 +135,15 @@ impl Preferences {
 pub fn toolbar_action_allowed(action: &str) -> bool {
     matches!(
         action,
-        "navigate" | "request-tabs" | "home" | "back" | "forward" | "reload" | "set-menu"
+        "navigate"
+            | "request-tabs"
+            | "home"
+            | "back"
+            | "forward"
+            | "reload"
+            | "set-menu"
+            | "toggle-bookmark"
+            | "copy-page-address"
     )
 }
 
@@ -160,6 +168,8 @@ mod tests {
             "forward",
             "reload",
             "set-menu",
+            "toggle-bookmark",
+            "copy-page-address",
         ] {
             assert!(toolbar_action_allowed(action));
         }

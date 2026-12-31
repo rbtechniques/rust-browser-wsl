@@ -13,7 +13,7 @@ use std::{
 use webview2_com::{
     AcceleratorKeyPressedEventHandler, AddScriptToExecuteOnDocumentCreatedCompletedHandler,
     ClearBrowsingDataCompletedHandler, DocumentTitleChangedEventHandler,
-    FaviconChangedEventHandler, FocusChangedEventHandler,
+    FaviconChangedEventHandler, FocusChangedEventHandler, HistoryChangedEventHandler,
     IsDocumentPlayingAudioChangedEventHandler, IsMutedChangedEventHandler,
     Microsoft::Web::WebView2::Win32::*, NavigationStartingEventHandler,
     NewWindowRequestedEventHandler, SourceChangedEventHandler, WebResourceRequestedEventHandler,
@@ -21,8 +21,14 @@ use webview2_com::{
 };
 use windows::{
     Win32::{
-        Foundation::{BOOL, HWND},
-        System::{Com::IStream, WinRT::EventRegistrationToken},
+        Foundation::{BOOL, GlobalFree, HANDLE, HGLOBAL, HWND},
+        System::{
+            Com::IStream,
+            DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData},
+            Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalUnlock},
+            Ole::CF_UNICODETEXT,
+            WinRT::EventRegistrationToken,
+        },
         UI::Input::KeyboardAndMouse::{
             GetKeyState, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
         },
@@ -35,6 +41,44 @@ use wry::{WebView, WebViewExtWindows};
 pub fn core(view: &WebView) -> windows::core::Result<ICoreWebView2> {
     // Wry owns the WebView2 controller and calls this on its UI thread.
     unsafe { view.controller().CoreWebView2() }
+}
+
+pub fn copy_text(view: &WebView, text: &str) -> windows::core::Result<()> {
+    struct Memory(HGLOBAL);
+    impl Drop for Memory {
+        fn drop(&mut self) {
+            let _ = unsafe { GlobalFree(self.0) };
+        }
+    }
+    struct Clipboard;
+    impl Drop for Clipboard {
+        fn drop(&mut self) {
+            let _ = unsafe { CloseClipboard() };
+        }
+    }
+
+    let text: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
+    unsafe {
+        let memory = Memory(GlobalAlloc(
+            GMEM_MOVEABLE,
+            text.len() * std::mem::size_of::<u16>(),
+        )?);
+        let ptr = GlobalLock(memory.0).cast::<u16>();
+        if ptr.is_null() {
+            return Err(windows::core::Error::from_win32());
+        }
+        std::ptr::copy_nonoverlapping(text.as_ptr(), ptr, text.len());
+        let _ = GlobalUnlock(memory.0);
+        let mut hwnd = HWND::default();
+        view.controller().ParentWindow(&mut hwnd)?;
+        OpenClipboard(hwnd)?;
+        let _clipboard = Clipboard;
+        EmptyClipboard()?;
+        SetClipboardData(u32::from(CF_UNICODETEXT.0), HANDLE(memory.0.0))?;
+        // The clipboard owns the allocation after SetClipboardData succeeds.
+        std::mem::forget(memory);
+    }
+    Ok(())
 }
 
 // WebView2 receives keyboard input before the host window does. Handle only
@@ -70,7 +114,13 @@ pub fn install_keyboard_shortcuts(
                 if let Some(command) = command {
                     args.SetHandled(true)?;
                     if !status.WasKeyDown.as_bool()
-                        || matches!(command, ShortcutKey::NextTab | ShortcutKey::PreviousTab)
+                        || matches!(
+                            command,
+                            ShortcutKey::NextTab
+                                | ShortcutKey::PreviousTab
+                                | ShortcutKey::ZoomIn
+                                | ShortcutKey::ZoomOut
+                        )
                     {
                         dispatch(command);
                     }
@@ -238,6 +288,33 @@ pub fn install_source_changed(
             &mut token,
         )
     }
+}
+
+pub fn install_history_changed(
+    view: &WebView,
+    changed: impl Fn() + 'static,
+) -> windows::core::Result<()> {
+    let mut token = EventRegistrationToken::default();
+    unsafe {
+        core(view)?.add_HistoryChanged(
+            &HistoryChangedEventHandler::create(Box::new(move |_, _| {
+                changed();
+                Ok(())
+            })),
+            &mut token,
+        )
+    }
+}
+
+pub fn navigation_state(view: &WebView) -> windows::core::Result<(bool, bool)> {
+    let core = core(view)?;
+    let mut back = BOOL::default();
+    let mut forward = BOOL::default();
+    unsafe {
+        core.CanGoBack(&mut back)?;
+        core.CanGoForward(&mut forward)?;
+    }
+    Ok((back.as_bool(), forward.as_bool()))
 }
 
 pub fn page_metadata(view: &WebView) -> (String, String) {

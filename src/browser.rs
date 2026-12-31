@@ -1,5 +1,6 @@
 use crate::{
     adblock,
+    closed_tabs::{ClosedTab, ClosedTabs},
     downloads::{Download, render_downloads},
     extensions,
     keyboard::ShortcutKey,
@@ -86,7 +87,7 @@ struct Browser {
     active: usize,
     next_id: u64,
     next_download_id: u64,
-    closed_tabs: Vec<(String, bool, bool)>,
+    closed_tabs: ClosedTabs,
     menu: bool,
     clearing: bool,
     clear_remaining: u8,
@@ -249,7 +250,7 @@ fn start() -> Result<()> {
         active: 0,
         next_id: 1,
         next_download_id: 1,
-        closed_tabs: Vec::new(),
+        closed_tabs: ClosedTabs::default(),
         menu: false,
         clearing: false,
         clear_remaining: 0,
@@ -401,6 +402,10 @@ impl Browser {
         windows_ui::install_source_changed(&view, move || {
             let _ = source_changed.send_event(Action::SourceChanged);
         })?;
+        let history_changed = self.proxy.clone();
+        windows_ui::install_history_changed(&view, move || {
+            let _ = history_changed.send_event(Action::SourceChanged);
+        })?;
         let metadata_changed = self.proxy.clone();
         windows_ui::install_metadata_changed(&view, move || {
             let _ = metadata_changed.send_event(Action::SourceChanged);
@@ -447,6 +452,8 @@ impl Browser {
 
     fn close_tab(&mut self, index: usize) -> Result<()> {
         let url = self.tabs[index].view.url().unwrap_or_default();
+        let id = self.tabs[index].id;
+        let title = windows_ui::page_metadata(&self.tabs[index].view).0;
         let extension_mode = self.tabs[index].extension_mode;
         let pinned = self.tabs[index].pinned;
         if self.tabs.len() == 1 {
@@ -466,10 +473,21 @@ impl Browser {
         if (Page::from_url(&url).is_some() || web_url(&url).is_some())
             && (!extension_mode || extension_browsing_url_allowed(&url))
         {
-            self.closed_tabs.push((url, extension_mode, pinned));
-            if self.closed_tabs.len() > 20 {
-                self.closed_tabs.remove(0);
-            }
+            let title = title
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .chars()
+                .take(120)
+                .collect();
+            self.closed_tabs.record(ClosedTab {
+                id,
+                url,
+                title,
+                extension_mode,
+                pinned,
+            });
+            self.sync_sidebar()?;
         }
         Ok(())
     }
@@ -556,13 +574,38 @@ impl Browser {
                 json!({"id": tab.id, "url": url, "title": title, "icon": icon, "zoom": tab.zoom, "pinned": tab.pinned, "audioSupported": audio.is_some(), "muted": audio.is_some_and(|state| state.0), "playing": audio.is_some_and(|state| state.1)})
             })
             .collect();
-        self.toolbar.evaluate_script(&format!(
-            "window.updateAddress?.({})",
-            json!(tabs.get(self.active))
-        ))?;
+        let mut active_tab = tabs.get(self.active).cloned();
+        if let Some(tab) = &mut active_tab {
+            let url = tab["url"].as_str().unwrap_or_default();
+            let bookmarkable = web_url(url).is_some();
+            let bookmarked = bookmarkable
+                && self
+                    .data
+                    .borrow()
+                    .saved
+                    .bookmarks
+                    .iter()
+                    .any(|entry| entry == url);
+            tab["bookmarkable"] = json!(bookmarkable);
+            tab["bookmarked"] = json!(bookmarked);
+            if let Ok((back, forward)) = windows_ui::navigation_state(self.view()) {
+                tab["canGoBack"] = json!(back);
+                tab["canGoForward"] = json!(forward);
+            }
+        }
+        self.toolbar
+            .evaluate_script(&format!("window.updateAddress?.({})", json!(active_tab)))?;
         let script = format!("window.updateTabs?.({},{})", json!(tabs), self.active);
         self.sidebar.evaluate_script(&script)?;
         self.menu_view.evaluate_script(&script)?;
+        let closed: Vec<_> = self.closed_tabs.newest_first().map(|tab| {
+            let display_url = Page::from_url(&tab.url)
+                .map(|page| format!("bishnoi://{}", page.name()))
+                .unwrap_or_else(|| tab.url.clone());
+            json!({"id":tab.id, "url":display_url, "title":tab.title, "pinned":tab.pinned, "extensionMode":tab.extension_mode})
+        }).collect();
+        self.menu_view
+            .evaluate_script(&format!("window.updateClosedTabs?.({})", json!(closed)))?;
         let available = self.session_path.is_file();
         self.menu_view
             .evaluate_script(&format!("window.setSessionAvailable?.({available})"))?;
@@ -775,6 +818,9 @@ impl Browser {
                             }
                         }
                         self.refresh(page);
+                        if page == Page::Bookmarks {
+                            self.sync_sidebar()?;
+                        }
                     }
                     (Some(Page::Bookmarks), "rename-bookmark") => {
                         let index = msg["index"]
@@ -928,10 +974,22 @@ impl Browser {
                 self.focus_address()?;
             }
             CloseTab => self.close_tab(self.active)?,
+            TabNumber(number) => {
+                if let Some(index) = crate::keyboard::numbered_tab_index(number, self.tabs.len()) {
+                    self.set_menu(false)?;
+                    self.select(index)?;
+                }
+            }
             Find => {
                 self.set_menu(true)?;
                 self.menu_view.focus()?;
                 self.menu_view.evaluate_script("window.openFind?.()")?;
+            }
+            SearchTabs => {
+                self.set_menu(true)?;
+                self.sync_sidebar()?;
+                self.menu_view.focus()?;
+                self.menu_view.evaluate_script("window.openTabSearch?.()")?;
             }
             _ => {
                 let action = match command {
@@ -944,6 +1002,10 @@ impl Browser {
                     Downloads => "downloads",
                     Back => "back",
                     Forward => "forward",
+                    Home => "home",
+                    ZoomIn => "zoom-in",
+                    ZoomOut => "zoom-out",
+                    ZoomReset => "zoom",
                     _ => unreachable!(),
                 };
                 self.sidebar_action(json!({"action": action}))?;
@@ -1106,16 +1168,31 @@ impl Browser {
                     }
                 }
             }
-            "reopen-tab" => {
-                if let Some((url, extension_mode, pinned)) = self.closed_tabs.last().cloned() {
-                    self.open_tab_mode(&url, extension_mode)?;
-                    if pinned {
+            "reopen-tab" | "reopen-closed-tab" => {
+                let tab = if msg["action"] == "reopen-tab" {
+                    self.closed_tabs.latest().cloned()
+                } else {
+                    msg["tabId"]
+                        .as_u64()
+                        .and_then(|id| self.closed_tabs.get(id))
+                        .cloned()
+                };
+                if let Some(tab) = tab {
+                    self.open_tab_mode(&tab.url, tab.extension_mode)?;
+                    if tab.pinned {
                         self.set_tab_pinned(self.active, true)?;
                     }
-                    self.closed_tabs.pop();
-                } else {
+                    self.closed_tabs.remove(tab.id);
+                    self.sync_sidebar()?;
+                } else if msg["action"] == "reopen-tab" {
                     self.status("No recently closed tabs.");
+                } else {
+                    self.sync_sidebar()?;
                 }
+            }
+            "clear-closed-tabs" => {
+                self.closed_tabs.clear();
+                self.sync_sidebar()?;
             }
             "close-other-tabs" => {
                 let active_id = self.tabs[self.active].id;
@@ -1176,6 +1253,37 @@ impl Browser {
                     Err(message) => self.status(message),
                 }
             }
+            "toggle-bookmark" => {
+                let url = self.view().url()?;
+                if msg["tabId"].as_u64() == Some(self.tabs[self.active].id)
+                    && msg["url"].as_str() == Some(url.as_str())
+                    && web_url(&url).is_some()
+                {
+                    let mut saved = self.data.borrow().saved.clone();
+                    let title = windows_ui::page_metadata(self.view()).0;
+                    if saved.toggle_bookmark(&url, &title) {
+                        saved.save(&self.saved_path)?;
+                        self.data.borrow_mut().saved = saved;
+                        self.refresh(Page::Bookmarks);
+                    }
+                }
+                self.sync_sidebar()?;
+            }
+            "copy-page-address" => {
+                let url = self.view().url()?;
+                let current = msg["tabId"].as_u64() == Some(self.tabs[self.active].id)
+                    && msg["url"].as_str() == Some(url.as_str())
+                    && web_url(&url).is_some();
+                let copied = current && windows_ui::copy_text(self.view(), &url).is_ok();
+                self.toolbar.evaluate_script(&format!(
+                    "window.copyAddressResult?.({copied},{},{})",
+                    json!(msg["tabId"]),
+                    json!(msg["url"])
+                ))?;
+                if !current {
+                    self.sync_sidebar()?;
+                }
+            }
             "bookmark" => {
                 let url = self.view().url()?;
                 let title = windows_ui::page_metadata(self.view()).0;
@@ -1184,6 +1292,7 @@ impl Browser {
                     saved.save(&self.saved_path)?;
                     self.data.borrow_mut().saved = saved;
                     self.refresh(Page::Bookmarks);
+                    self.sync_sidebar()?;
                     self.status("Bookmark saved.");
                 }
             }

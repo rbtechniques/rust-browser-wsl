@@ -3,6 +3,8 @@ mod adblock;
 #[cfg(windows)]
 mod browser;
 #[cfg(any(windows, test))]
+mod closed_tabs;
+#[cfg(any(windows, test))]
 mod downloads;
 #[cfg(windows)]
 mod extensions;
