@@ -414,15 +414,12 @@ impl Browser {
                 json!({"id": tab.id, "url": url, "title": title})
             })
             .collect();
-        let prefs = self.data.borrow().prefs;
         self.toolbar.evaluate_script(&format!(
-            "window.setTheme?.({}); window.updateAddress?.({})",
-            prefs.dark_mode,
+            "window.updateAddress?.({})",
             json!(tabs.get(self.active))
         ))?;
         self.sidebar.evaluate_script(&format!(
-            "window.setTheme?.({}); window.updateTabs?.({},{})",
-            prefs.dark_mode,
+            "window.updateTabs?.({},{})",
             json!(tabs),
             self.active
         ))?;
@@ -853,8 +850,8 @@ impl Browser {
                 }
                 Some(page) => {
                     let _ = tab.view.evaluate_script(&format!(
-                        "document.body.classList.toggle('light', {}); document.body.classList.toggle('minimal', {});",
-                        !prefs.dark_mode, page == Page::Home && !prefs.start_page
+                        "document.body.classList.toggle('minimal', {});",
+                        page == Page::Home && !prefs.start_page
                     ));
                 }
                 None => {}
@@ -938,7 +935,7 @@ fn save_preferences(path: &Path, prefs: Preferences) -> Result<()> {
 }
 
 fn render(page: Page, data: &Data) -> String {
-    let theme = if data.prefs.dark_mode { "" } else { "light" };
+    let theme = "";
     match page {
         Page::Home => include_str!("home.html")
             .replace("{{theme}}", theme)

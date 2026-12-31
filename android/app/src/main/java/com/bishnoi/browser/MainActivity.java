@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Bitmap;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -46,20 +47,24 @@ public class MainActivity extends Activity {
     private static final int FILE_REQUEST = 10;
     private static final String HOME = "about:blank";
     private static final String HOME_HTML = "<!doctype html><meta name='viewport' content='width=device-width,initial-scale=1'>"
-            + "<style>body{background:#17171d;color:#f5f6f8;font:16px sans-serif;text-align:center;padding:25vh 20px}"
-            + "h1{color:#fb542b;font-size:38px}p{color:#bbb}</style><h1>Bishnoi</h1><p>Search or enter an address above.</p>";
+            + "<style>body{min-height:100vh;box-sizing:border-box;margin:0;background:radial-gradient(ellipse at 50% 5%,#303030,#090909 70%);color:#f5f5f5;font:16px sans-serif;text-align:center;padding:25vh 20px}"
+            + "h1{font-size:38px;margin:0}p{display:inline-block;color:#ccc;background:rgba(35,35,35,.75);border:1px solid #555;border-radius:16px;padding:18px;box-shadow:0 12px 30px #000}</style><h1>Bishnoi</h1><p>Search or enter an address above.</p>";
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(Color.rgb(21,21,27));
-        getWindow().setNavigationBarColor(Color.rgb(21,21,27));
+        getWindow().setStatusBarColor(Color.rgb(12,12,12));
+        getWindow().setNavigationBarColor(Color.rgb(12,12,12));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(21,21,27));
+        root.setBackgroundColor(Color.rgb(12,12,12));
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(6), dp(4), dp(6), dp(4));
+        bar.setBackground(glassBackground());
         address = new EditText(this);
         address.setSingleLine(true);
+        address.setBackground(glassBackground());
+        address.setPadding(dp(12), 0, dp(12), 0);
         address.setTextColor(Color.WHITE);
         address.setHintTextColor(Color.LTGRAY);
         address.setHint("Search or enter address");
@@ -80,6 +85,7 @@ public class MainActivity extends Activity {
         content = new FrameLayout(this);
         root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout controls = new LinearLayout(this);
+        controls.setBackground(glassBackground());
         controls.addView(button("‹", "Back", () -> { if (current().canGoBack()) current().goBack(); }), new LinearLayout.LayoutParams(0, dp(48), 1));
         controls.addView(button("›", "Forward", () -> { if (current().canGoForward()) current().goForward(); }), new LinearLayout.LayoutParams(0, dp(48), 1));
         controls.addView(button("⟳", "Reload", () -> current().reload()), new LinearLayout.LayoutParams(0, dp(48), 1));
@@ -96,6 +102,13 @@ public class MainActivity extends Activity {
     }
 
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+    private GradientDrawable glassBackground() {
+        GradientDrawable background = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.rgb(43,43,43), Color.rgb(18,18,18)});
+        background.setCornerRadius(dp(12));
+        background.setStroke(dp(1), Color.rgb(70,70,70));
+        return background;
+    }
     private Button button(String text, String label, Runnable action) {
         Button b = new Button(this);
         b.setText(text); b.setTextColor(Color.WHITE); b.setTextSize(18); b.setAllCaps(false);
