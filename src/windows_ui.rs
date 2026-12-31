@@ -10,7 +10,8 @@ use std::{
 use webview2_com::{
     AddScriptToExecuteOnDocumentCreatedCompletedHandler, ClearBrowsingDataCompletedHandler,
     Microsoft::Web::WebView2::Win32::*, NavigationStartingEventHandler,
-    NewWindowRequestedEventHandler, WebResourceRequestedEventHandler, take_pwstr,
+    NewWindowRequestedEventHandler, SourceChangedEventHandler, WebResourceRequestedEventHandler,
+    take_pwstr,
 };
 use windows::{
     Win32::{
@@ -137,6 +138,22 @@ fn source_url(sender: Option<ICoreWebView2>) -> windows::core::Result<String> {
         unsafe { sender.Source(&mut source)? };
     }
     Ok(take_pwstr(source))
+}
+
+pub fn install_source_changed(
+    view: &WebView,
+    changed: impl Fn() + 'static,
+) -> windows::core::Result<()> {
+    let mut token = EventRegistrationToken::default();
+    unsafe {
+        core(view)?.add_SourceChanged(
+            &SourceChangedEventHandler::create(Box::new(move |_, _| {
+                changed();
+                Ok(())
+            })),
+            &mut token,
+        )
+    }
 }
 
 pub fn install_navigation_blocker(

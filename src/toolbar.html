@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Address bar</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#15151b;color:#f5f6f8;font:14px 'Segoe UI',system-ui,sans-serif}
+#address-bar{height:56px;display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #2a2a32}
+input{min-width:0;flex:1;height:40px;padding:0 14px;border:1px solid #454552;border-radius:10px;background:#24242c;color:inherit;font:inherit;outline:none}
+input:focus{border-color:#fb542b}
+button{height:40px;padding:0 15px;border:0;border-radius:10px;background:#fb542b;color:#fff;font:600 14px 'Segoe UI',system-ui,sans-serif;cursor:pointer}
+button:focus-visible{outline:2px solid #ff805f;outline-offset:2px}
+body.light{color-scheme:light;background:#f4f4f8;color:#24242b}
+.light #address-bar{border-color:#dedee6}
+.light input{background:#fff;border-color:#d4d4df}
+.light input:focus{border-color:#fb542b}
+</style>
+</head>
+<body>
+<div id="address-bar" role="search">
+  <input id="address" type="text" aria-label="Search or enter an address" placeholder="Search or enter an address">
+  <button id="go" type="button">Go</button>
+</div>
+<script>
+(function() {
+  var input = document.getElementById('address');
+  var currentId = null;
+  var currentUrl = '';
+  function post(action, payload) {
+    window.ipc.postMessage(JSON.stringify(Object.assign({action: action}, payload)));
+  }
+  function navigate() {
+    var value = input.value.trim();
+    if (!value) return;
+    input.blur();
+    post('navigate', {url: value});
+  }
+  document.getElementById('go').addEventListener('click', navigate);
+  input.addEventListener('keydown', function(event) {
+    if (event.key === 'Enter') { event.preventDefault(); navigate(); }
+    if (event.key === 'Escape') { input.value = currentUrl; input.blur(); }
+  });
+  window.updateAddress = function(tab) {
+    var id = tab ? tab.id : null;
+    currentUrl = tab && tab.url !== 'bishnoi://new-tab' && tab.url !== 'about:blank' ? tab.url : '';
+    if (id !== currentId || document.activeElement !== input) input.value = currentUrl;
+    currentId = id;
+  };
+  window.setTheme = function(dark) { document.body.classList.toggle('light', !dark); };
+  post('request-tabs');
+})();
+</script>
+</body>
+</html>

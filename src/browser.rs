@@ -25,10 +25,14 @@ use wry::{
 };
 
 const SIDEBAR: &str = include_str!("sidebar.html");
+const TOOLBAR: &str = include_str!("toolbar.html");
+const TOOLBAR_URL: &str = "http://bishnoi.ui.invalid/toolbar";
+const TOOLBAR_PROTOCOL_URL: &str = "bishnoi://ui.invalid/toolbar";
 const SIDEBAR_URL: &str = "http://bishnoi.ui.invalid/sidebar";
 const SIDEBAR_PROTOCOL_URL: &str = "bishnoi://ui.invalid/sidebar";
 const RAIL: f64 = 64.0;
 const MENU: f64 = 320.0;
+const TOOLBAR_HEIGHT: f64 = 56.0;
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
 #[derive(Default)]
@@ -51,6 +55,7 @@ enum Action {
     Sidebar(Value),
     Content(u64, String, Value),
     Loaded(u64),
+    SourceChanged,
     Popup(u64, String),
     Download(String, Option<PathBuf>, bool),
     Cleared(bool),
@@ -61,6 +66,7 @@ enum Action {
 
 struct Browser {
     sidebar: WebView,
+    toolbar: WebView,
     adblock_engine: Rc<adblock::Engine>,
     tabs: Vec<Tab>,
     active: usize,
@@ -131,8 +137,33 @@ fn start() -> Result<()> {
         })
         .build()?;
 
+    let toolbar_proxy = proxy.clone();
+    let toolbar = WebViewBuilder::new_as_child(&window)
+        .with_web_context(&mut profile)
+        .with_custom_protocol("bishnoi".into(), |request| {
+            if request.uri().to_string() == TOOLBAR_PROTOCOL_URL {
+                internal_response(200, TOOLBAR.as_bytes().into())
+            } else {
+                internal_response(404, b"Page not found.".as_slice().into())
+            }
+        })
+        .with_url(TOOLBAR_PROTOCOL_URL)
+        .with_bounds(bounds(&window, false).1)
+        .with_navigation_handler(|url| url == TOOLBAR_URL)
+        .with_new_window_req_handler(|_| false)
+        .with_ipc_handler(move |request| {
+            if request.uri().to_string() == TOOLBAR_URL
+                && let Ok(value) = serde_json::from_str::<Value>(request.body())
+                && matches!(value["action"].as_str(), Some("navigate" | "request-tabs"))
+            {
+                let _ = toolbar_proxy.send_event(Action::Sidebar(value));
+            }
+        })
+        .build()?;
+
     let mut browser = Browser {
         sidebar,
+        toolbar,
         adblock_engine: Rc::new(adblock::engine()),
         tabs: Vec::new(),
         active: 0,
@@ -216,7 +247,7 @@ impl Browser {
             .with_browser_extensions_enabled(extension_mode)
             .with_visible(false)
             .with_focused(false)
-            .with_bounds(bounds(&self.window, self.menu).1)
+            .with_bounds(bounds(&self.window, self.menu).2)
             .with_devtools(true)
             .with_initialization_script(include_str!("loading_bar.js"));
         let builder = if extension_mode {
@@ -262,6 +293,10 @@ impl Browser {
                 let _ = download.send_event(Action::Download(url, path, success));
             })
             .build()?;
+        let source_changed = self.proxy.clone();
+        windows_ui::install_source_changed(&view, move || {
+            let _ = source_changed.send_event(Action::SourceChanged);
+        })?;
         let blocker_enabled = self.data.borrow().prefs.ad_blocker;
         let network_blocker = windows_ui::install_network_blocker(
             &view,
@@ -306,8 +341,9 @@ impl Browser {
     }
 
     fn layout(&self) {
-        let (rail, content) = bounds(&self.window, self.menu);
+        let (rail, toolbar, content) = bounds(&self.window, self.menu);
         let _ = self.sidebar.set_bounds(rail);
+        let _ = self.toolbar.set_bounds(toolbar);
         if let Some(tab) = self.tabs.get(self.active) {
             let _ = tab.view.set_bounds(content);
         }
@@ -346,6 +382,11 @@ impl Browser {
             })
             .collect();
         let prefs = self.data.borrow().prefs;
+        self.toolbar.evaluate_script(&format!(
+            "window.setTheme?.({}); window.updateAddress?.({})",
+            prefs.dark_mode,
+            json!(tabs.get(self.active))
+        ))?;
         self.sidebar.evaluate_script(&format!(
             "window.setTheme?.({}); window.updateTabs?.({},{})",
             prefs.dark_mode,
@@ -483,6 +524,7 @@ impl Browser {
                 }
                 Ok(())
             }
+            Action::SourceChanged => self.sync_sidebar(),
             Action::Loaded(id) => {
                 if let Some(url) = self
                     .tabs
@@ -781,13 +823,16 @@ fn internal_response(
         .unwrap()
 }
 
-fn bounds(window: &Window, menu: bool) -> (Rect, Rect) {
+fn bounds(window: &Window, menu: bool) -> (Rect, Rect, Rect) {
     let size = window.inner_size();
     let width = if menu { MENU } else { RAIL };
     let width = ((width * window.scale_factor()).round() as u32)
         .min(size.width.saturating_sub(1))
         .max(1);
     let height = size.height.max(1);
+    let toolbar_height = ((TOOLBAR_HEIGHT * window.scale_factor()).round() as u32)
+        .min(height.saturating_sub(1))
+        .max(1);
     (
         Rect {
             position: PhysicalPosition::new(0, 0).into(),
@@ -795,7 +840,15 @@ fn bounds(window: &Window, menu: bool) -> (Rect, Rect) {
         },
         Rect {
             position: PhysicalPosition::new(width as i32, 0).into(),
-            size: PhysicalSize::new(size.width.saturating_sub(width).max(1), height).into(),
+            size: PhysicalSize::new(size.width.saturating_sub(width).max(1), toolbar_height).into(),
+        },
+        Rect {
+            position: PhysicalPosition::new(width as i32, toolbar_height as i32).into(),
+            size: PhysicalSize::new(
+                size.width.saturating_sub(width).max(1),
+                height.saturating_sub(toolbar_height).max(1),
+            )
+            .into(),
         },
     )
 }
