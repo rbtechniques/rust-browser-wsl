@@ -3,18 +3,18 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 
-function setup() {
+function setup(width = 1024) {
   const script = fs.readFileSync('src/home.html', 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
   function element() {
-    return { value: '', hidden: false, textContent: '', events: {}, children: [],
+    return { value: '', hidden: false, textContent: '', events: {}, children: [], attrs: {},
       addEventListener(name, fn) { this.events[name] = fn; },
-      setAttribute() {}, focus() {}, append(...children) { this.children.push(...children); },
+      setAttribute(key, value) { this.attrs[key] = value; }, focus() { this.focused = true; }, querySelector() { return {hidden:false}; }, append(...children) { this.children.push(...children); },
       appendChild(child) { this.children.push(child); }, replaceChildren() { this.children = []; } };
   }
   const elements = new Map();
   const document = { getElementById(id) { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); }, createElement: element };
   const messages = [];
-  const window = {ipc: {postMessage: data => messages.push(JSON.parse(data))}};
+  const window = {innerWidth:width, events:{}, addEventListener(key, fn) { this.events[key] = fn; }, ipc: {postMessage: data => messages.push(JSON.parse(data))}};
   vm.runInNewContext(script, {document, window, URL});
   return {element: id => document.getElementById(id), window, messages};
 }
@@ -50,8 +50,12 @@ test('shortcut cards display the destination safely', () => {
   const cards = element('shortcuts').children;
   const copy = cards[0].children[0].children[1];
   assert.equal(copy.children[0].textContent, '<img src=x>');
-  assert.equal(copy.children[1].textContent, 'example.com');
-  assert.equal(cards[1].children[0].children[1].children[1].textContent, 'Browser settings');
+  assert.equal(copy.children.length, 1);
+  assert.equal(cards[1].children[0].children[1].children[0].textContent, 'Settings');
+  const icon = cards[0].children[0].children[0].children[0];
+  assert.equal(icon.src, 'https://www.example.com/favicon.ico');
+  assert.equal(icon.referrerPolicy, 'no-referrer');
+  assert.equal(icon.crossOrigin, 'anonymous');
 });
 
 
@@ -86,4 +90,58 @@ test('shortcut edits do not overwrite updates from another tab', () => {
   element('shortcut-form').events.submit({preventDefault(){}});
   assert.equal(messages.length, 0);
   assert.match(element('shortcut-error').textContent, /changed elsewhere/);
+});
+
+
+test('shortcut pages remain usable on wide and narrow windows', () => {
+  const {element, window} = setup();
+  const items = Array.from({length:9}, (_, index) => ({name:'Site '+index, url:'https://site'+index+'.example/'}));
+  window.setShortcuts(items);
+  const cards = element('shortcuts'), pages = element('shortcut-pages');
+  assert.equal(cards.children.length, 7);
+  assert.equal(pages.children.length, 2);
+  assert.equal(pages.children[0].attrs['aria-current'], 'page');
+  pages.children[1].events.click();
+  assert.equal(cards.children.length, 2);
+  assert.equal(cards.children[0].children[0].children[1].children[0].textContent, 'Site 7');
+  assert.equal(pages.children[1].focused, true);
+  cards.children[0].children[1].events.click();
+  assert.equal(element('shortcut-name').value, 'Site 7');
+  window.innerWidth = 400;
+  window.events.resize();
+  assert.equal(pages.children.length, 3);
+  assert.equal(cards.children[0].children[0].children[1].children[0].textContent, 'Site 6');
+  window.innerWidth = 200;
+  window.events.resize();
+  assert.equal(cards.children.length, 1);
+  assert.equal(pages.children.length, 9);
+});
+
+test('favicon requests use only the origin and fall back on errors', () => {
+  const {element, window} = setup();
+  window.setShortcuts([{name:'Private',url:'https://user:pass@example.com/path?token=secret'}]);
+  const tile = element('shortcuts').children[0].children[0].children[0];
+  const icon = tile.children[0];
+  assert.equal(icon.src, 'https://example.com/favicon.ico');
+  icon.events.error();
+  assert.equal(icon.hidden, true);
+  icon.events.load();
+  assert.equal(icon.hidden, false);
+});
+
+
+test('newly saved shortcuts open their page if the data arrives before confirmation', () => {
+  const {element, window, messages} = setup();
+  messages.shift();
+  const items = Array.from({length:7}, (_, index) => ({name:'Site '+index, url:'https://site'+index+'.example/'}));
+  window.setShortcuts(items);
+  element('add-shortcut').events.click();
+  element('shortcut-name').value = 'New site';
+  element('shortcut-url').value = 'https://new.example/';
+  element('shortcut-form').events.submit({preventDefault(){}});
+  const request = messages.pop();
+  window.setShortcuts(request.shortcuts);
+  window.shortcutSaveResult(true, '');
+  assert.equal(element('shortcuts').children.length, 1);
+  assert.equal(element('shortcuts').children[0].children[0].children[1].children[0].textContent, 'New site');
 });
