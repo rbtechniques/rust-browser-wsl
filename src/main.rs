@@ -169,9 +169,7 @@ body.menu-open #drawer{display:block}
 
   // Minimal sidebar mounting - just ensure rail is in DOM
   (function() {
-    var rail = document.getElementById('rail');
-    if (rail) return; // Already mounted
-
+    // Removed early return - always bind buttons for new page loads
     function getRoot() {
       return document.documentElement;
     }
