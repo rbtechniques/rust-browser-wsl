@@ -72,7 +72,19 @@ cargo run
 
 <!-- coderabbit-ai-generated-section:v1:5ce2a5bce35f6a04aab4070fe4c0e5622ccbf60137a053dc92a765074f335158 -->
 
-- Use the sidebar to open, switch, and close tabs. Drag tabs to reorder them, or focus a tab and press Alt+Shift+Up/Down. Search open tabs from the toolbar menu by title or address. Each tab keeps its own page and Back/Forward history. Press Delete on a focused tab to close it.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:084c8fdc9a5e1e8dec214ff88ace67384cd3100228a314c61e290bad8817427f -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:94099c979f3673733e083f9cba3c132617577765c4c6e98c9b4d48c2ddfe94f7 -->
+
+- Use the sidebar to open, switch, and close tabs. Pin the current tab from the menu to keep it at the top; unpin it from the same control. Drag tabs or use Alt+Shift+Up/Down to reorder within the pinned or unpinned group. Pinned tabs can still be closed normally. Tabs that play audio show an indicator; click it or press M on a focused tab to mute or unmute it. The menu also controls the active tab’s audio. Mute lasts until the tab is closed and requires a compatible WebView2 runtime. Search open tabs from the toolbar menu by title or address. Each tab keeps its own page and Back/Forward history. Press Delete on a focused tab to close it.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -90,7 +102,19 @@ cargo run
 - Open the menu for Settings, History, Bookmarks, Downloads, page commands, and a list of keyboard shortcuts. Use Ctrl+L for the address bar, Ctrl+T/W to open/close a tab, Ctrl+Shift+T to reopen a tab, Ctrl+Tab or Ctrl+Shift+Tab to switch tabs, Ctrl+F to find, and Ctrl+R or F5 to reload. Ctrl+D bookmarks, Ctrl+H opens history, Ctrl+J opens downloads, and Alt+Left/Right navigates back/forward.
 
 <!-- /coderabbit-ai-generated:v1 -->
-- Use the menu to reopen up to 20 recently closed tabs, switch tabs, close other tabs or tabs below the current tab, and zoom in or out. Reopening restores the address and profile, not the tab's navigation history.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:979a9b01724879039e41cb492309a2229830ad1eeeb12b245d5b25dcd785d9ef -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d65950dd2a1ed89264072bde5aeb96ab54023bc8f7b947aba61e4874c2405b21 -->
+
+- Use the menu to reopen up to 20 recently closed tabs, switch tabs, close other tabs or tabs below the current tab, and zoom in or out. Reopening restores the address, profile, and pinned state, not the tab's navigation history. Use **Save open tabs** to keep up to 50 tab addresses, profiles, and pinned states on this device, **Open saved tabs** to add them to the current window, and **Remove saved tabs** to delete the saved set. Saved tabs are not removed by clearing browsing data; form data and navigation history are not restored.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:f4f0a293d08a90e8d14139af909ad7c605199de6071ec5bbf1d41b384e08fe6d -->

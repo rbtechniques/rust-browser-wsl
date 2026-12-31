@@ -7,12 +7,14 @@ use crate::{
     library::{remove_entry, render_library},
     model::{Page, Preferences, extension_browsing_url_allowed, toolbar_action_allowed, web_url},
     saved::{Saved, Shortcut},
+    session::SavedSession,
     tab_order, windows_ui,
 };
 use serde_json::{Value, json};
 use std::{
     borrow::Cow,
     cell::{Cell, RefCell},
+    collections::HashSet,
     error::Error,
     fs,
     path::{Path, PathBuf},
@@ -54,6 +56,7 @@ struct Tab {
     blocker: Option<String>,
     network_blocker: Rc<Cell<bool>>,
     extension_mode: bool,
+    pinned: bool,
     zoom: f64,
 }
 
@@ -83,7 +86,7 @@ struct Browser {
     active: usize,
     next_id: u64,
     next_download_id: u64,
-    closed_tabs: Vec<(String, bool)>,
+    closed_tabs: Vec<(String, bool, bool)>,
     menu: bool,
     clearing: bool,
     clear_remaining: u8,
@@ -94,6 +97,7 @@ struct Browser {
     extension_control: Option<WebView>,
     prefs_path: PathBuf,
     saved_path: PathBuf,
+    session_path: PathBuf,
     proxy: EventLoopProxy<Action>,
     window: Window,
 }
@@ -256,6 +260,7 @@ fn start() -> Result<()> {
         extension_control: None,
         prefs_path,
         saved_path,
+        session_path: directory.join("saved-tabs.json"),
         proxy,
         window,
     };
@@ -400,6 +405,11 @@ impl Browser {
         windows_ui::install_metadata_changed(&view, move || {
             let _ = metadata_changed.send_event(Action::SourceChanged);
         })?;
+        let audio_changed = self.proxy.clone();
+        // Audio events are optional on older or restricted WebView2 runtimes.
+        let _ = windows_ui::install_audio_changed(&view, move || {
+            let _ = audio_changed.send_event(Action::SourceChanged);
+        });
         let blocker_enabled = self.data.borrow().prefs.ad_blocker;
         let network_blocker = windows_ui::install_network_blocker(
             &view,
@@ -428,6 +438,7 @@ impl Browser {
             blocker,
             network_blocker,
             extension_mode,
+            pinned: false,
             zoom: 1.0,
         });
         self.select(self.tabs.len() - 1)?;
@@ -437,6 +448,7 @@ impl Browser {
     fn close_tab(&mut self, index: usize) -> Result<()> {
         let url = self.tabs[index].view.url().unwrap_or_default();
         let extension_mode = self.tabs[index].extension_mode;
+        let pinned = self.tabs[index].pinned;
         if self.tabs.len() == 1 {
             // Keep a usable tab even when the last one is closed.
             self.open_tab(&Page::Home.url())?;
@@ -454,7 +466,7 @@ impl Browser {
         if (Page::from_url(&url).is_some() || web_url(&url).is_some())
             && (!extension_mode || extension_browsing_url_allowed(&url))
         {
-            self.closed_tabs.push((url, extension_mode));
+            self.closed_tabs.push((url, extension_mode, pinned));
             if self.closed_tabs.len() > 20 {
                 self.closed_tabs.remove(0);
             }
@@ -540,7 +552,8 @@ impl Browser {
                     .zip(web_url(&favicon))
                     .filter(|(page, icon)| page.origin() == icon.origin())
                     .map(|(_, icon)| icon.to_string());
-                json!({"id": tab.id, "url": url, "title": title, "icon": icon, "zoom": tab.zoom})
+                let audio = windows_ui::audio_state(&tab.view);
+                json!({"id": tab.id, "url": url, "title": title, "icon": icon, "zoom": tab.zoom, "pinned": tab.pinned, "audioSupported": audio.is_some(), "muted": audio.is_some_and(|state| state.0), "playing": audio.is_some_and(|state| state.1)})
             })
             .collect();
         self.toolbar.evaluate_script(&format!(
@@ -550,6 +563,9 @@ impl Browser {
         let script = format!("window.updateTabs?.({},{})", json!(tabs), self.active);
         self.sidebar.evaluate_script(&script)?;
         self.menu_view.evaluate_script(&script)?;
+        let available = self.session_path.is_file();
+        self.menu_view
+            .evaluate_script(&format!("window.setSessionAvailable?.({available})"))?;
         Ok(())
     }
 
@@ -936,12 +952,120 @@ impl Browser {
         Ok(())
     }
 
+    fn save_open_tabs(&mut self, replace: bool) -> Result<()> {
+        if self.session_path.try_exists()? && !replace {
+            self.sync_sidebar()?;
+            return Err(
+                "Saved tabs already exist. Choose Save open tabs again to replace them.".into(),
+            );
+        }
+        let tabs: Vec<_> = self
+            .tabs
+            .iter()
+            .map(|tab| {
+                tab.view
+                    .url()
+                    .map(|url| (url, tab.extension_mode, tab.pinned))
+            })
+            .collect::<wry::Result<_>>()?;
+        let session = SavedSession::capture(&tabs, self.active)?;
+        session.save(&self.session_path)?;
+        self.sync_sidebar()?;
+        self.status(&format!(
+            "Saved {} tabs on this device.",
+            session.tabs.len()
+        ));
+        Ok(())
+    }
+
+    fn set_tab_pinned(&mut self, index: usize, pinned: bool) -> Result<()> {
+        if let Some(active) = tab_order::set_pinned(
+            &mut self.tabs,
+            self.active,
+            index,
+            pinned,
+            |tab| tab.pinned,
+            |tab, value| tab.pinned = value,
+        ) {
+            self.active = active;
+            self.sync_sidebar()?;
+        }
+        Ok(())
+    }
+
+    fn open_saved_tabs(&mut self) -> Result<()> {
+        let session = SavedSession::load(&self.session_path)?.ok_or("No saved tabs yet.")?;
+        let tabs = session.resolved()?;
+        let original_ids: HashSet<_> = self.tabs.iter().map(|tab| tab.id).collect();
+        let original_active = self.tabs[self.active].id;
+        let result = (|| -> Result<()> {
+            let mut opened = Vec::with_capacity(tabs.len());
+            for (url, extension_mode, pinned) in tabs {
+                self.open_tab_mode(&url, extension_mode)?;
+                let id = self.tabs[self.active].id;
+                if pinned {
+                    self.set_tab_pinned(self.active, true)?;
+                }
+                opened.push(id);
+            }
+            let id = opened[session.active];
+            let index = self
+                .tabs
+                .iter()
+                .position(|tab| tab.id == id)
+                .ok_or("Restored tab is unavailable.")?;
+            self.select(index)?;
+            Ok(())
+        })();
+        if let Err(err) = result {
+            self.tabs.retain(|tab| original_ids.contains(&tab.id));
+            if let Some(index) = self.tabs.iter().position(|tab| tab.id == original_active) {
+                let _ = self.select(index);
+            }
+            return Err(err);
+        }
+        Ok(())
+    }
+
+    fn remove_saved_tabs(&mut self) -> Result<()> {
+        match fs::remove_file(&self.session_path) {
+            Ok(()) => {}
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Err(err) => return Err(err.into()),
+        }
+        self.sync_sidebar()?;
+        self.status("Saved tabs removed.");
+        Ok(())
+    }
+
     fn sidebar_action(&mut self, msg: Value) -> Result<()> {
         match msg["action"].as_str().unwrap_or("") {
             "request-tabs" => self.sync_sidebar()?,
             "set-menu" => self.set_menu(msg["open"].as_bool().unwrap_or(false))?,
             "navigate" => self.navigate(msg["url"].as_str().unwrap_or(""))?,
             "new-tab" => self.open_tab(&Page::Home.url())?,
+            "save-session" => self.save_open_tabs(msg["replace"].as_bool().unwrap_or(false))?,
+            "open-session" => self.open_saved_tabs()?,
+            "remove-session" => self.remove_saved_tabs()?,
+            "toggle-mute" | "toggle-tab-audio" => {
+                let index = if msg["action"] == "toggle-mute" {
+                    Some(self.active)
+                } else {
+                    self.tabs
+                        .iter()
+                        .position(|tab| Some(tab.id) == msg["tabId"].as_u64())
+                };
+                if let Some(index) = index {
+                    if windows_ui::audio_state(&self.tabs[index].view).is_none() {
+                        return Err(
+                            "Tab audio controls are unavailable in this WebView2 runtime.".into(),
+                        );
+                    }
+                    windows_ui::toggle_audio(&self.tabs[index].view)?;
+                    self.sync_sidebar()?;
+                }
+            }
+            "pin-tab" => self.set_tab_pinned(self.active, !self.tabs[self.active].pinned)?,
             "duplicate-tab" => {
                 let url = self.view().url()?;
                 if Page::from_url(&url).is_some() || web_url(&url).is_some() {
@@ -957,9 +1081,14 @@ impl Browser {
                         .iter()
                         .position(|tab| Some(tab.id) == msg["targetId"].as_u64()),
                     msg["after"].as_bool(),
-                ) && let Some(active) =
-                    tab_order::move_tab(&mut self.tabs, self.active, from, target, after)
-                {
+                ) && let Some(active) = tab_order::move_within_group(
+                    &mut self.tabs,
+                    self.active,
+                    from,
+                    target,
+                    after,
+                    |tab| tab.pinned,
+                ) {
                     self.active = active;
                     self.sync_sidebar()?;
                 }
@@ -978,8 +1107,11 @@ impl Browser {
                 }
             }
             "reopen-tab" => {
-                if let Some((url, extension_mode)) = self.closed_tabs.last().cloned() {
+                if let Some((url, extension_mode, pinned)) = self.closed_tabs.last().cloned() {
                     self.open_tab_mode(&url, extension_mode)?;
+                    if pinned {
+                        self.set_tab_pinned(self.active, true)?;
+                    }
                     self.closed_tabs.pop();
                 } else {
                     self.status("No recently closed tabs.");
