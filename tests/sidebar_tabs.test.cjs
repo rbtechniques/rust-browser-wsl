@@ -32,4 +32,11 @@ test('sidebar renders descriptive tab names, icons and actions', () => {
   assert.deepEqual(messages.pop(), {action:'switch-tab', tabId:3});
   compact.events.keydown({key:'Delete'});
   assert.deepEqual(messages.pop(), {action:'close-tab', tabId:3});
+  const filter = document.getElementById('tab-filter');
+  filter.value = 'missing'; filter.events.input();
+  assert.equal(expanded.hidden, true);
+  assert.equal(document.getElementById('no-matching-tabs').hidden, false);
+  filter.value = 'EXAMPLE.COM'; filter.events.input();
+  assert.equal(expanded.hidden, false);
+  assert.equal(document.getElementById('no-matching-tabs').hidden, true);
 });

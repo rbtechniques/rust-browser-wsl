@@ -42,7 +42,13 @@ cargo run
 ## Use
 
 - Enter an address or search from the new tab page or the sidebar menu.
-- Use the sidebar to open, switch, and close tabs. Each tab keeps its own page and Back/Forward history. Press Delete on a focused tab to close it.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:05f3cc85d0ddb61e487f5246f0ab4c6b823d8215ecdfdab39cfce30330f2df8f -->
+
+- Use the sidebar to open, switch, and close tabs. Search open tabs from the sidebar menu by title or address. Each tab keeps its own page and Back/Forward history. Press Delete on a focused tab to close it.
+
+<!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:44ce74095ada00389ec1fa536bf0f1bef375ff95d4efd6faba2fdc7f250d0fa3 -->
@@ -102,7 +108,13 @@ cargo test
 <!-- coderabbit-ai-generated-section:v1:f30628cda9cc78c3d8ef43f1c1279bf26f5bb7f596202dd8005eea6b14683b49 -->
 
 - History lives in memory and is cleared when the app closes. Bookmarks and new-tab shortcuts are saved under `%LOCALAPPDATA%\Bishnoi` and persist across sessions.
-- On the new tab page, use Add shortcut or the edit button on a shortcut to add, change, or remove destinations. The sidebar menu shows page titles and groups browser commands.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c2ab90101dee9f349c9084a0a69006df276ab24cfa570a813579b147f3a24901 -->
+
+- On the new tab page, use Add shortcut or the edit button on a shortcut to add, change, reorder, or remove destinations. Use **Add page to shortcuts** in the sidebar menu to save the current web page. The sidebar menu shows page titles and groups browser commands.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 - Downloads shows the results of downloads completed or interrupted in this session.
