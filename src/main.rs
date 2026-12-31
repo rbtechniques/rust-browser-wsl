@@ -27,7 +27,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #rail{width:64px;flex:0 0 64px;height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0;background:#111115;border-right:1px solid #2a2a32;position:relative;z-index:2}
 .b-icon{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:#1d1d24;color:#d5d7de;border:1px solid #32323c;font-weight:700;font-size:14px;line-height:1;cursor:pointer;user-select:none;transition:background .12s,border-color .12s,color .12s}
 .b-icon:hover{background:#2a2a34;color:#fff;border-color:#5a5a68}
-.b-icon:active{transform:scale(.95)}
+.b-icon:active{background:#1a1a20}
 #b-logo{background:linear-gradient(135deg,#ff7a54,#fb542b);color:#fff;border-color:#fb542b;font-size:15px;box-shadow:0 6px 18px rgba(251,84,43,.25)}
 .b-sep{width:28px;height:1px;background:#2a2a32;margin:4px 0;flex:0 0 1px}
 #b-tabs{display:flex;flex-direction:column;gap:8px;align-items:center;width:100%;overflow-y:auto;overflow-x:hidden;padding:2px 0;flex:1 1 auto;min-height:0;scrollbar-width:none}
@@ -133,6 +133,10 @@ body.menu-open #drawer{display:block}
   window.updateTabs = function(tabs, activeIndex) {
     var list = byId('b-tabs');
     if (!list) return;
+    // Abort if same state already rendered (prevents unnecessary reflow)
+    if (list.dataset.activeIndex === String(activeIndex) && list.dataset.tabsJson === JSON.stringify(tabs)) return;
+    list.dataset.activeIndex = String(activeIndex);
+    list.dataset.tabsJson = JSON.stringify(tabs);
     // Use DocumentFragment for efficient batch DOM update
     var fragment = document.createDocumentFragment();
     (tabs || []).forEach(function(tab, idx) {
