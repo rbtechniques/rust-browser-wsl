@@ -17,6 +17,7 @@ function page(path) {
         setAttribute() {},
         querySelectorAll() { return []; },
         addEventListener(name, fn) { this.events[name] = fn; },
+        select() { this.selected = true; },
         blur() { document.activeElement = null; this.events.blur?.(); },
         focus() { document.activeElement = this; },
       });
@@ -104,4 +105,17 @@ test('find controls send the query and requested direction', () => {
   input.value = '  ';
   element('find-previous').events.click();
   assert.equal(messages.length, 0);
+});
+
+
+test('address and find controls can be focused by browser keyboard commands', () => {
+  const toolbar = page('src/toolbar.html');
+  toolbar.window.focusAddress();
+  assert.equal(toolbar.document.activeElement, toolbar.element('address'));
+  assert.equal(toolbar.element('address').selected, true);
+  const sidebar = page('src/sidebar.html');
+  sidebar.element('find-form').hidden = true;
+  sidebar.window.openFind();
+  assert.equal(sidebar.element('find-form').hidden, false);
+  assert.equal(sidebar.document.activeElement, sidebar.element('find-input'));
 });

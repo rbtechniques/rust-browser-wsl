@@ -46,16 +46,34 @@ cargo run
 
 <!-- coderabbit-ai-generated-section:v1:05f3cc85d0ddb61e487f5246f0ab4c6b823d8215ecdfdab39cfce30330f2df8f -->
 
-- Use the sidebar to open, switch, and close tabs. Search open tabs from the sidebar menu by title or address. Each tab keeps its own page and Back/Forward history. Press Delete on a focused tab to close it.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:da30771fb3bf627b0eb3d75c30d620e5fa23ed24f28839864a9461353a5bef6e -->
+
+- Use the sidebar to open, switch, and close tabs. Drag tabs to reorder them, or focus a tab and press Alt+Shift+Up/Down. Search open tabs from the sidebar menu by title or address. Each tab keeps its own page and Back/Forward history. Press Delete on a focused tab to close it.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:44ce74095ada00389ec1fa536bf0f1bef375ff95d4efd6faba2fdc7f250d0fa3 -->
 
-- Open the menu for Settings, History, Bookmarks, Downloads, and page commands.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f76e484e833f907c3806e13c2fbac703290b1a0f18fc8e542bb4a1b06302f2c6 -->
+
+- Open the menu for Settings, History, Bookmarks, Downloads, page commands, and a list of keyboard shortcuts. Use Ctrl+L for the address bar, Ctrl+T/W to open/close a tab, Ctrl+Shift+T to reopen a tab, Ctrl+Tab or Ctrl+Shift+Tab to switch tabs, Ctrl+F to find, and Ctrl+R or F5 to reload. Ctrl+D bookmarks, Ctrl+H opens history, Ctrl+J opens downloads, and Alt+Left/Right navigates back/forward.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - Use the menu to reopen up to 20 recently closed tabs, switch tabs, close other tabs or tabs below the current tab, and zoom in or out. Reopening restores the address and profile, not the tab's navigation history.
-- Search the displayed history and bookmarks by address, remove individual entries, or clear the session history without clearing cookies. Each list shows its 200 most recent entries.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f4f0a293d08a90e8d14139af909ad7c605199de6071ec5bbf1d41b384e08fe6d -->
+
+- Search displayed history by address and bookmarks by name or address. Rename or remove bookmarks, remove history entries, or clear session history without clearing cookies. Each list shows its 200 most recent entries.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->

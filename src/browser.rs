@@ -2,10 +2,11 @@ use crate::{
     adblock,
     downloads::{Download, render_downloads},
     extensions,
+    keyboard::ShortcutKey,
     library::{remove_entry, render_library},
     model::{Page, Preferences, extension_browsing_url_allowed, web_url},
     saved::{Saved, Shortcut},
-    windows_ui,
+    tab_order, windows_ui,
 };
 use serde_json::{Value, json};
 use std::{
@@ -56,6 +57,7 @@ struct Tab {
 
 enum Action {
     Sidebar(Value),
+    Keyboard(Option<u64>, ShortcutKey),
     Content(u64, String, Value),
     Loaded(u64),
     SourceChanged,
@@ -173,6 +175,13 @@ fn start() -> Result<()> {
             }
         })
         .build()?;
+
+    for view in [&sidebar, &toolbar] {
+        let keyboard = proxy.clone();
+        windows_ui::install_keyboard_shortcuts(view, move |command| {
+            let _ = keyboard.send_event(Action::Keyboard(None, command));
+        })?;
+    }
 
     let mut browser = Browser {
         sidebar,
@@ -308,6 +317,10 @@ impl Browser {
                 let _ = download.send_event(Action::Download(url, path, success));
             })
             .build()?;
+        let keyboard = self.proxy.clone();
+        windows_ui::install_keyboard_shortcuts(&view, move |command| {
+            let _ = keyboard.send_event(Action::Keyboard(Some(id), command));
+        })?;
         let source_changed = self.proxy.clone();
         windows_ui::install_source_changed(&view, move || {
             let _ = source_changed.send_event(Action::SourceChanged);
@@ -462,7 +475,23 @@ impl Browser {
         }
     }
 
+    fn refresh_bookmarks(&self, except: Option<u64>) {
+        for tab in &self.tabs {
+            if Some(tab.id) != except
+                && tab.view.url().ok().as_deref().and_then(Page::from_url) == Some(Page::Bookmarks)
+            {
+                let _ = tab
+                    .view
+                    .evaluate_script("if (window.refreshBookmarksIfIdle) window.refreshBookmarksIfIdle(); else location.reload();");
+            }
+        }
+    }
+
     fn refresh(&self, page: Page) {
+        if page == Page::Bookmarks {
+            self.refresh_bookmarks(None);
+            return;
+        }
         for tab in &self.tabs {
             if tab.view.url().ok().as_deref().and_then(Page::from_url) == Some(page) {
                 let _ = unsafe { windows_ui::core(&tab.view).and_then(|core| core.Reload()) };
@@ -500,6 +529,15 @@ impl Browser {
     fn handle(&mut self, action: Action) -> Result<()> {
         match action {
             Action::Sidebar(value) => self.sidebar_action(value),
+            Action::Keyboard(source, command)
+                if source.is_none()
+                    || self
+                        .tabs
+                        .get(self.active)
+                        .is_some_and(|tab| Some(tab.id) == source) =>
+            {
+                self.keyboard_action(command)
+            }
             Action::Content(id, source, msg)
                 if msg["action"] == "set-shortcuts"
                     && Page::from_url(&source) == Some(Page::Home) =>
@@ -602,13 +640,30 @@ impl Browser {
                                 remove_entry(&mut self.data.borrow_mut().history, index, url);
                             } else {
                                 let mut saved = self.data.borrow().saved.clone();
-                                if remove_entry(&mut saved.bookmarks, index, url) {
+                                if saved.remove_bookmark(index, url) {
                                     saved.save(&self.saved_path)?;
                                     self.data.borrow_mut().saved = saved;
                                 }
                             }
                         }
                         self.refresh(page);
+                    }
+                    (Some(Page::Bookmarks), "rename-bookmark") => {
+                        let index = msg["index"]
+                            .as_u64()
+                            .and_then(|n| usize::try_from(n).ok())
+                            .ok_or("Invalid bookmark")?;
+                        let url = msg["url"].as_str().ok_or("Invalid bookmark")?;
+                        let expected = msg["expectedTitle"].as_str().ok_or("Invalid bookmark")?;
+                        let title = msg["title"].as_str().ok_or("Invalid bookmark name")?;
+                        let mut saved = self.data.borrow().saved.clone();
+                        saved.rename_bookmark(index, url, expected, title)?;
+                        saved.save(&self.saved_path)?;
+                        self.data.borrow_mut().saved = saved;
+                        unsafe {
+                            windows_ui::core(self.view())?.Reload()?;
+                        }
+                        self.refresh_bookmarks(Some(id));
                     }
                     (Some(Page::History), "clear-history") => {
                         self.data.borrow_mut().history.clear();
@@ -729,6 +784,46 @@ impl Browser {
         }
     }
 
+    fn focus_address(&mut self) -> Result<()> {
+        self.set_menu(false);
+        self.toolbar.focus()?;
+        self.toolbar.evaluate_script("window.focusAddress?.()")?;
+        Ok(())
+    }
+
+    fn keyboard_action(&mut self, command: ShortcutKey) -> Result<()> {
+        use ShortcutKey::*;
+        match command {
+            Address => self.focus_address()?,
+            NewTab => {
+                self.open_tab(&Page::Home.url())?;
+                self.focus_address()?;
+            }
+            CloseTab => self.close_tab(self.active)?,
+            Find => {
+                self.set_menu(true);
+                self.sidebar.focus()?;
+                self.sidebar.evaluate_script("window.openFind?.()")?;
+            }
+            _ => {
+                let action = match command {
+                    ReopenTab => "reopen-tab",
+                    NextTab => "next-tab",
+                    PreviousTab => "previous-tab",
+                    Reload => "reload",
+                    Bookmark => "bookmark",
+                    History => "history",
+                    Downloads => "downloads",
+                    Back => "back",
+                    Forward => "forward",
+                    _ => unreachable!(),
+                };
+                self.sidebar_action(json!({"action": action}))?;
+            }
+        }
+        Ok(())
+    }
+
     fn sidebar_action(&mut self, msg: Value) -> Result<()> {
         match msg["action"].as_str().unwrap_or("") {
             "request-tabs" => self.sync_sidebar()?,
@@ -739,6 +834,22 @@ impl Browser {
                 let url = self.view().url()?;
                 if Page::from_url(&url).is_some() || web_url(&url).is_some() {
                     self.open_tab_mode(&url, self.tabs[self.active].extension_mode)?;
+                }
+            }
+            "move-tab" => {
+                if let (Some(from), Some(target), Some(after)) = (
+                    self.tabs
+                        .iter()
+                        .position(|tab| Some(tab.id) == msg["tabId"].as_u64()),
+                    self.tabs
+                        .iter()
+                        .position(|tab| Some(tab.id) == msg["targetId"].as_u64()),
+                    msg["after"].as_bool(),
+                ) && let Some(active) =
+                    tab_order::move_tab(&mut self.tabs, self.active, from, target, after)
+                {
+                    self.active = active;
+                    self.sync_sidebar()?;
                 }
             }
             "switch-tab" | "close-tab" => {
@@ -823,9 +934,9 @@ impl Browser {
             }
             "bookmark" => {
                 let url = self.view().url()?;
-                if web_url(&url).is_some() && !self.data.borrow().saved.bookmarks.contains(&url) {
-                    let mut saved = self.data.borrow().saved.clone();
-                    saved.bookmarks.push(url);
+                let title = windows_ui::page_metadata(self.view()).0;
+                let mut saved = self.data.borrow().saved.clone();
+                if saved.add_bookmark(url, &title) {
                     saved.save(&self.saved_path)?;
                     self.data.borrow_mut().saved = saved;
                     self.refresh(Page::Bookmarks);
@@ -1037,7 +1148,12 @@ fn render(page: Page, data: &Data) -> String {
             .replace("{{theme}}", theme)
             .replace("{{preferences}}", &json!(data.prefs).to_string()),
         Page::Downloads => render_downloads(theme, &data.downloads),
-        Page::History => render_library(theme, true, &data.history),
-        Page::Bookmarks => render_library(theme, false, &data.saved.bookmarks),
+        Page::History => render_library(theme, true, &data.history, &[]),
+        Page::Bookmarks => render_library(
+            theme,
+            false,
+            &data.saved.bookmarks,
+            &data.saved.bookmark_titles,
+        ),
     }
 }

@@ -37,6 +37,7 @@
     if (event.key === 'Enter') { event.preventDefault(); navigate(); }
     if (event.key === 'Escape') { input.value = currentUrl; input.blur(); }
   });
+  window.focusAddress = function() { input.focus(); input.select(); };
   window.updateAddress = function(tab) {
     var id = tab ? tab.id : null;
     currentUrl = tab && tab.url !== 'bishnoi://new-tab' && tab.url !== 'about:blank' ? tab.url : '';

@@ -1,14 +1,23 @@
 use crate::downloads::escape;
 use crate::model::web_url;
 
-pub(crate) fn render_library(theme: &str, history: bool, entries: &[String]) -> String {
+pub(crate) fn render_library(
+    theme: &str,
+    history: bool,
+    entries: &[String],
+    titles: &[String],
+) -> String {
     let heading = if history { "History" } else { "Bookmarks" };
     let rows: String = entries.iter().enumerate().rev().take(200).map(|(index, url)| {
         let safe = escape(url);
+        let title = if history { url.as_str() } else { titles.get(index).filter(|title| !title.trim().is_empty()).map(String::as_str).unwrap_or(url) };
+        let safe_title = escape(title);
         let label = if web_url(url).is_some() {
-            format!("<a href=\"{safe}\">{safe}</a>")
-        } else { safe.clone() };
-        format!("<li data-entry><span>{label}</span><button type=\"button\" data-index=\"{index}\" data-url=\"{safe}\" aria-label=\"Remove {safe}\">Remove</button></li>")
+            format!("<a href=\"{safe}\">{safe_title}</a>")
+        } else { safe_title.clone() };
+        let address = if title != url { format!("<small>{safe}</small>") } else { String::new() };
+        let rename = if history { String::new() } else { format!("<button type=\"button\" data-rename-index=\"{index}\" data-url=\"{safe}\" data-title=\"{safe_title}\" aria-label=\"Rename {safe_title}\">Rename</button>") };
+        format!("<li data-entry><span>{label}{address}</span><div class=\"entry-actions\">{rename}<button type=\"button\" data-index=\"{index}\" data-url=\"{safe}\" aria-label=\"Remove {safe_title}\">Remove</button></div></li>")
     }).collect();
     include_str!("library.html")
         .replace("{{theme}}", theme)
@@ -46,8 +55,26 @@ mod tests {
         assert_eq!(entries, ["a", "b"]);
     }
     #[test]
+    fn bookmarks_render_escaped_titles_and_addresses() {
+        let html = render_library(
+            "",
+            false,
+            &["https://example.com/?x=1&y=2".into()],
+            &["A <script> & \"title\"".into()],
+        );
+        assert!(html.contains("A &lt;script&gt; &amp; &quot;title&quot;"));
+        assert!(html.contains("https://example.com/?x=1&amp;y=2"));
+        assert!(html.contains("data-rename-index=\"0\""));
+        assert!(!html.contains("<script> &"));
+    }
+    #[test]
     fn library_escapes_entries_and_keeps_original_indices() {
-        let html = render_library("light", true, &["https://example.com/?q=<x>&a=1".into()]);
+        let html = render_library(
+            "light",
+            true,
+            &["https://example.com/?q=<x>&a=1".into()],
+            &[],
+        );
         assert!(html.contains("&lt;x&gt;&amp;a=1"));
         assert!(html.contains("data-index=\"0\""));
         assert!(!html.contains("<x>"));

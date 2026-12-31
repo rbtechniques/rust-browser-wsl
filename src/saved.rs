@@ -12,6 +12,7 @@ pub struct Shortcut {
 #[serde(default)]
 pub struct Saved {
     pub bookmarks: Vec<String>,
+    pub bookmark_titles: Vec<String>,
     pub shortcuts: Vec<Shortcut>,
 }
 
@@ -19,6 +20,7 @@ impl Default for Saved {
     fn default() -> Self {
         Self {
             bookmarks: Vec::new(),
+            bookmark_titles: Vec::new(),
             shortcuts: [
                 ("YouTube", "https://www.youtube.com"),
                 ("GitHub", "https://github.com"),
@@ -43,6 +45,69 @@ impl Saved {
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Self::default()),
             Err(e) => Err(e),
         }
+    }
+
+    pub fn bookmark_title(&self, index: usize) -> Option<&str> {
+        let url = self.bookmarks.get(index)?;
+        Some(
+            self.bookmark_titles
+                .get(index)
+                .filter(|title| !title.trim().is_empty())
+                .map(String::as_str)
+                .unwrap_or(url),
+        )
+    }
+
+    pub fn add_bookmark(&mut self, url: String, title: &str) -> bool {
+        if web_url(&url).is_none() || self.bookmarks.contains(&url) {
+            return false;
+        }
+        self.bookmark_titles
+            .resize(self.bookmarks.len(), String::new());
+        let clean = title.split_whitespace().collect::<Vec<_>>().join(" ");
+        let mut name = String::new();
+        for c in clean.chars() {
+            if name.len() + c.len_utf8() > 512 {
+                break;
+            }
+            name.push(c);
+        }
+        self.bookmarks.push(url);
+        self.bookmark_titles.push(name);
+        true
+    }
+
+    pub fn remove_bookmark(&mut self, index: usize, expected: &str) -> bool {
+        if self.bookmarks.get(index).is_none_or(|url| url != expected) {
+            return false;
+        }
+        self.bookmark_titles
+            .resize(self.bookmarks.len(), String::new());
+        self.bookmarks.remove(index);
+        self.bookmark_titles.remove(index);
+        true
+    }
+
+    pub fn rename_bookmark(
+        &mut self,
+        index: usize,
+        url: &str,
+        expected_title: &str,
+        title: &str,
+    ) -> Result<(), &'static str> {
+        if self.bookmarks.get(index).is_none_or(|entry| entry != url)
+            || self.bookmark_title(index) != Some(expected_title)
+        {
+            return Err("Bookmark changed elsewhere. Reload and try again.");
+        }
+        let title = title.trim();
+        if title.is_empty() || title.len() > 512 {
+            return Err("Enter a bookmark name of up to 512 bytes.");
+        }
+        self.bookmark_titles
+            .resize(self.bookmarks.len(), String::new());
+        self.bookmark_titles[index] = title.to_owned();
+        Ok(())
     }
 
     pub fn replace_shortcuts(
@@ -119,6 +184,49 @@ pub fn valid_shortcuts(shortcuts: &[Shortcut]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn legacy_bookmarks_keep_addresses_and_titles_stay_aligned() {
+        let mut saved: Saved = serde_json::from_str(
+            r#"{"bookmarks":["https://one.example/","https://two.example/"]}"#,
+        )
+        .unwrap();
+        assert_eq!(saved.bookmark_title(0), Some("https://one.example/"));
+        assert!(saved.add_bookmark("https://three.example/".into(), " Third page "));
+        assert_eq!(saved.bookmark_title(2), Some("Third page"));
+        assert!(
+            saved
+                .rename_bookmark(1, "https://two.example/", "wrong", "Two")
+                .is_err()
+        );
+        saved
+            .rename_bookmark(1, "https://two.example/", "https://two.example/", "Two")
+            .unwrap();
+        assert!(saved.remove_bookmark(0, "https://one.example/"));
+        assert_eq!(saved.bookmark_title(0), Some("Two"));
+        assert_eq!(saved.bookmark_title(1), Some("Third page"));
+        let loaded: Saved = serde_json::from_str(&serde_json::to_string(&saved).unwrap()).unwrap();
+        assert_eq!(loaded.bookmarks, saved.bookmarks);
+        assert_eq!(loaded.bookmark_titles, saved.bookmark_titles);
+        #[derive(Deserialize)]
+        struct LegacySaved {
+            bookmarks: Vec<String>,
+        }
+        let legacy: LegacySaved =
+            serde_json::from_str(&serde_json::to_string(&saved).unwrap()).unwrap();
+        assert_eq!(legacy.bookmarks, saved.bookmarks);
+        assert!(
+            saved
+                .rename_bookmark(0, "https://two.example/", "Two", "  ")
+                .is_err()
+        );
+        assert!(
+            saved
+                .rename_bookmark(0, "https://two.example/", "Two", &"x".repeat(513))
+                .is_err()
+        );
+        assert_eq!(saved.bookmark_title(0), Some("Two"));
+    }
+
     #[test]
     fn replacing_shortcuts_rejects_stale_and_invalid_updates() {
         let mut saved = Saved::default();

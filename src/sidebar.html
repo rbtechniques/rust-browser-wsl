@@ -8,7 +8,7 @@
 :root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#080808;font-family:'Segoe UI',system-ui,sans-serif;color:#f5f5f5}#app{display:flex;width:100%;height:100%;min-width:0}#rail{width:52px;flex:0 0 52px;height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0;background:linear-gradient(145deg,#222,#090909);border-right:1px solid #383838;position:relative;z-index:2}.b-icon{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:rgba(255,255,255,.06);color:#ddd;border:1px solid #444;font-weight:700;font-size:14px;line-height:1;cursor:pointer;user-select:none;box-shadow:inset 0 1px rgba(255,255,255,.07)}.b-icon:hover{background:#333;color:#fff;border-color:#777}.b-icon:focus-visible,.b-tab:focus-visible,#b-menu button:focus-visible,#drawer form button:focus-visible,#drawer input:focus-visible{outline:2px solid #ddd;outline-offset:2px}.b-icon:active{background:#1a1a1a}#b-logo{padding:0;border:0;background:transparent}#b-logo svg{display:block;width:100%;height:100%}#b-logo:hover{filter:brightness(1.25)}.b-sep{width:28px;height:1px;background:#383838;margin:4px 0;flex:0 0 1px}#b-tabs{display:flex;flex-direction:column;gap:8px;align-items:center;width:100%;overflow-y:auto;overflow-x:hidden;padding:2px 0;flex:1 1 auto;min-height:0;scrollbar-width:none}#b-tabs::-webkit-scrollbar{display:none}.b-tab{position:relative;display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:#191919;color:#bbb;border:1px solid #383838;font-family:inherit;font-weight:700;font-size:12px;line-height:1;padding:0;cursor:pointer}.b-tab:hover{border-color:#777;color:#fff}.b-tab.active{background:linear-gradient(#494949,#292929);color:#fff;border-color:#888;box-shadow:0 6px 16px #000,inset 0 1px rgba(255,255,255,.14)}.b-tab-close{position:absolute;top:-5px;right:-5px;width:16px;height:16px;border-radius:50%;background:#303030;color:#fff;font-size:10px;font-weight:600;line-height:15px;text-align:center;display:none;border:1px solid #666}.b-tab:hover .b-tab-close,.b-tab:focus .b-tab-close{display:block}.b-tab-close:hover{background:#555;border-color:#aaa}#drawer{display:none;flex:1 1 auto;min-width:0;height:100%;background:linear-gradient(145deg,#202020,#101010);padding:14px 10px;overflow-y:auto;border-right:1px solid #383838}body.menu-open #drawer{display:block}.drawer-title{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#aaa;padding:2px 8px 10px;font-weight:700}#b-menu button{display:block;width:100%;height:36px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:#f1f1f1;font:14px 'Segoe UI',system-ui,sans-serif;cursor:pointer;text-align:left;margin-bottom:2px}#b-menu button:hover{background:#383838}#drawer form:not([hidden]){display:flex;gap:5px;margin-bottom:8px}#drawer input{min-width:0;width:100%;padding:9px;border:1px solid #555;border-radius:8px;background:#202020;color:inherit;font:inherit}#drawer form button{border:1px solid #555;border-radius:8px;background:#303030;color:inherit;padding:0 12px;cursor:pointer}#status:empty{display:none}.menu-group{margin:18px 0 6px;padding:0 10px;color:#aaa;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em}#expanded-tabs{display:flex;flex-direction:column;gap:4px}#expanded-tabs .b-tab{width:100%;height:36px;flex:0 0 36px;display:flex;gap:8px;padding:0 8px;text-align:left}#expanded-tabs .tab-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}#expanded-tabs .b-tab-close{position:static;display:block;flex:0 0 16px} [hidden]{display:none!important}.tab-icon{width:18px;height:18px;object-fit:contain;flex:none}.tab-fallback{width:18px;text-align:center;flex:none}
 
 /* Shared browser chrome */
-html,body{background:#101017;color:#f3f1f9}#rail{background:#14131c;border-color:rgba(255,255,255,.07);gap:8px}.b-icon{background:transparent;color:#bdbacb;border-color:transparent;box-shadow:none}.b-icon:hover{background:#292735;border-color:transparent;color:#fff}.b-sep{background:rgba(255,255,255,.08)}.b-tab{background:#1d1c28;border-color:transparent;color:#c3c0d0}.b-tab:hover{background:#292735;border-color:rgba(255,255,255,.1)}.b-tab.active{background:#39324d;border-color:rgba(190,172,255,.28);color:#f3efff;box-shadow:inset 2px 0 #bba9ff}.b-tab-close{background:#373443;border-color:#696477}#drawer{background:#171620;border-color:rgba(255,255,255,.07);padding:18px 10px}.drawer-title{color:#e9e6f3;font-size:13px;letter-spacing:0;text-transform:none}.menu-group{color:#9793a8;font-size:10px}#b-menu button{color:#dcd9e6;font-size:13px}#b-menu button:hover{background:#292735}#drawer input{background:#101017;border-color:rgba(255,255,255,.12)}#drawer form button{background:#2a2836;border-color:rgba(255,255,255,.1)}.b-icon:focus-visible,.b-tab:focus-visible,#b-menu button:focus-visible,#drawer form button:focus-visible,#drawer input:focus-visible{outline-color:#c1b5ff}#status{font-size:12px;color:#d4c9ff;line-height:1.4}#tab-filter{width:100%;margin-bottom:9px;font-size:12px}#no-matching-tabs{padding:0 8px;color:#aaa9b7;font-size:12px}
+html,body{background:#101017;color:#f3f1f9}#rail{background:#14131c;border-color:rgba(255,255,255,.07);gap:8px}.b-icon{background:transparent;color:#bdbacb;border-color:transparent;box-shadow:none}.b-icon:hover{background:#292735;border-color:transparent;color:#fff}.b-sep{background:rgba(255,255,255,.08)}.b-tab{background:#1d1c28;border-color:transparent;color:#c3c0d0}.b-tab:hover{background:#292735;border-color:rgba(255,255,255,.1)}.b-tab.active{background:#39324d;border-color:rgba(190,172,255,.28);color:#f3efff;box-shadow:inset 2px 0 #bba9ff}.b-tab-close{background:#373443;border-color:#696477}#drawer{background:#171620;border-color:rgba(255,255,255,.07);padding:18px 10px}.drawer-title{color:#e9e6f3;font-size:13px;letter-spacing:0;text-transform:none}.menu-group{color:#9793a8;font-size:10px}#b-menu button{color:#dcd9e6;font-size:13px}#b-menu button:hover{background:#292735}#drawer input{background:#101017;border-color:rgba(255,255,255,.12)}#drawer form button{background:#2a2836;border-color:rgba(255,255,255,.1)}.b-icon:focus-visible,.b-tab:focus-visible,#b-menu button:focus-visible,#drawer form button:focus-visible,#drawer input:focus-visible{outline-color:#c1b5ff}#status{font-size:12px;color:#d4c9ff;line-height:1.4}#tab-filter{width:100%;margin-bottom:9px;font-size:12px}#no-matching-tabs{padding:0 8px;color:#aaa9b7;font-size:12px}.reorder-hint{margin:0 8px 9px;color:#a9a5b6;font-size:11px;line-height:1.4}.b-tab.dragging{opacity:.45}.b-tab.drop-before{box-shadow:inset 0 3px #c1b5ff}.b-tab.drop-after{box-shadow:inset 0 -3px #c1b5ff}.key-help{margin:18px 4px;color:#c6c3d2;font-size:12px}.key-help summary{cursor:pointer;padding:8px 6px;border-radius:8px}.key-help summary:hover{background:#292735}.key-help dl{margin:8px 6px}.key-help dl div{display:flex;justify-content:space-between;gap:8px;padding:5px 0}.key-help dt{color:#aaa6b9}.key-help dd{margin:0;text-align:right;color:#e4deff}
 </style>
 </head>
 <body>
@@ -36,6 +36,7 @@ html,body{background:#101017;color:#f3f1f9}#rail{background:#14131c;border-color
     <form id="find-form" hidden><input id="find-input" aria-label="Find text" placeholder="Find in page" required><button type="button" id="find-previous" aria-label="Find previous match" title="Previous match">&#8593;</button><button type="submit" aria-label="Find next match" title="Next match">&#8595;</button></form>
     <p id="status" role="status"></p>
     <div class="menu-group">Open tabs</div>
+    <p class="reorder-hint">Drag tabs to reorder, or focus a tab and press Alt+Shift+↑/↓.</p>
     <input id="tab-filter" type="search" aria-label="Search open tabs" placeholder="Search open tabs">
     <div id="expanded-tabs"></div>
     <p id="no-matching-tabs" hidden>No matching tabs.</p>
@@ -65,6 +66,18 @@ html,body{background:#101017;color:#f3f1f9}#rail{background:#14131c;border-color
       <button data-action="settings">Settings</button>
       <button data-action="clear" class="danger">Clear browsing data</button>
     </div>
+    <details class="key-help"><summary>Keyboard shortcuts</summary><dl>
+      <div><dt>Address bar</dt><dd>Ctrl+L</dd></div>
+      <div><dt>New / close tab</dt><dd>Ctrl+T / W</dd></div>
+      <div><dt>Reopen closed tab</dt><dd>Ctrl+Shift+T</dd></div>
+      <div><dt>Next / previous tab</dt><dd>Ctrl+Tab / Ctrl+Shift+Tab</dd></div>
+      <div><dt>Move focused tab</dt><dd>Alt+Shift+↑ / ↓</dd></div>
+      <div><dt>Reload</dt><dd>Ctrl+R / F5</dd></div>
+      <div><dt>Find in page</dt><dd>Ctrl+F</dd></div>
+      <div><dt>Bookmark page</dt><dd>Ctrl+D</dd></div>
+      <div><dt>History / downloads</dt><dd>Ctrl+H / J</dd></div>
+      <div><dt>Back / forward</dt><dd>Alt+← / →</dd></div>
+    </dl></details>
   </aside>
 </div>
 <script>
@@ -84,6 +97,12 @@ html,body{background:#101017;color:#f3f1f9}#rail{background:#14131c;border-color
     try { return ((new URL(url).hostname.replace(/^www\./, '')[0]) || 'T').toUpperCase(); } catch (_) { return 'T'; }
   }
   var menuOpen = false;
+  var draggedTab = null;
+  function clearDropMarks() {
+    document.querySelectorAll('.b-tab.drop-before, .b-tab.drop-after, .b-tab.dragging').forEach(function(el) {
+      el.classList.remove('drop-before', 'drop-after', 'dragging');
+    });
+  }
   function setMenu(open) {
     menuOpen = !!open;
     document.body.classList.toggle('menu-open', menuOpen);
@@ -107,8 +126,7 @@ html,body{background:#101017;color:#f3f1f9}#rail{background:#14131c;border-color
       btn.addEventListener('click', function() {
         var action = btn.getAttribute('data-action');
         if (action === 'find') {
-          byId('find-form').hidden = false;
-          byId('find-input').focus();
+          window.openFind();
           return;
         }
         if (action === 'clear' && !confirm('Clear browsing history, cookies, and cached data?')) return;
@@ -149,6 +167,10 @@ html,body{background:#101017;color:#f3f1f9}#rail{background:#14131c;border-color
     }
     list.dataset.activeIndex = String(activeIndex);
     list.dataset.tabsJson = JSON.stringify(tabs);
+    var focused = document.activeElement;
+    var focusId = focused && focused.dataset && focused.dataset.tabId;
+    var focusArea = focused && focused.dataset && focused.dataset.tabArea;
+    var restoreFocus = null;
     function renderTabs(container, expanded) {
       var fragment = document.createDocumentFragment();
       (tabs || []).forEach(function(tab, idx) {
@@ -160,16 +182,51 @@ html,body{background:#101017;color:#f3f1f9}#rail{background:#14131c;border-color
         el.setAttribute('aria-label', title + ' — ' + (tab.url || 'New Tab'));
         el.title = title + ' — ' + (tab.url || 'New Tab');
         el.dataset.searchText = (title + ' ' + (tab.url || '')).toLowerCase();
+        el.dataset.tabId = String(tab.id);
+        el.dataset.tabArea = expanded ? 'expanded' : 'rail';
+        if (focusId === String(tab.id) && focusArea === el.dataset.tabArea) restoreFocus = el;
+        el.draggable = true;
+        el.setAttribute('aria-keyshortcuts', 'Alt+Shift+ArrowUp Alt+Shift+ArrowDown');
         el.addEventListener('keydown', function(e) {
           if (e.key === 'Delete') post('close-tab', {tabId: tab.id});
+          if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+            e.preventDefault();
+            var next = e.key === 'ArrowUp' ? idx - 1 : idx + 1;
+            if (next >= 0 && next < tabs.length) post('move-tab', {tabId:tab.id, targetId:tabs[next].id, after:next > idx});
+          }
         });
+        el.addEventListener('dragstart', function(e) {
+          if (e.target && e.target.closest && e.target.closest('.b-tab-close')) { e.preventDefault(); return; }
+          draggedTab = tab.id;
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', String(tab.id));
+          el.classList.add('dragging');
+        });
+        el.addEventListener('dragover', function(e) {
+          if (draggedTab === null || draggedTab === tab.id) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          var after = e.clientY >= el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2;
+          el.classList.toggle('drop-before', !after);
+          el.classList.toggle('drop-after', after);
+        });
+        el.addEventListener('dragleave', function() { el.classList.remove('drop-before', 'drop-after'); });
+        el.addEventListener('drop', function(e) {
+          if (draggedTab === null || draggedTab === tab.id) return;
+          e.preventDefault();
+          var after = e.clientY >= el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2;
+          post('move-tab', {tabId:draggedTab, targetId:tab.id, after:after});
+          draggedTab = null;
+          clearDropMarks();
+        });
+        el.addEventListener('dragend', function() { draggedTab = null; clearDropMarks(); });
         var label = document.createElement('span');
         label.className = 'tab-fallback';
         label.textContent = labelForUrl(tab.url);
         el.appendChild(label);
         if (tab.icon) {
           var icon = document.createElement('img');
-          icon.className = 'tab-icon'; icon.alt = ''; icon.referrerPolicy = 'no-referrer';
+          icon.className = 'tab-icon'; icon.alt = ''; icon.draggable = false; icon.referrerPolicy = 'no-referrer';
           icon.addEventListener('load', function() { label.hidden = true; });
           icon.addEventListener('error', function() { icon.remove(); });
           icon.src = tab.icon; el.appendChild(icon);
@@ -192,6 +249,7 @@ html,body{background:#101017;color:#f3f1f9}#rail{background:#14131c;border-color
     renderTabs(list, false);
     renderTabs(byId('expanded-tabs'), true);
     filterTabs();
+    if (restoreFocus && !restoreFocus.hidden) restoreFocus.focus();
   };
   window.setMenuOpen = function(open) {
     menuOpen = !!open;
@@ -215,6 +273,7 @@ html,body{background:#101017;color:#f3f1f9}#rail{background:#14131c;border-color
     find(false);
   });
   byId('find-previous').addEventListener('click', function() { find(true); });
+  window.openFind = function() { byId('find-form').hidden = false; byId('find-input').focus(); };
   window.setStatus = function(message) { byId('status').textContent = message; };
   post('request-tabs');
 
