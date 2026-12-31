@@ -4,7 +4,7 @@ use crate::{
     extensions,
     library::{remove_entry, render_library},
     model::{Page, Preferences, extension_browsing_url_allowed, web_url},
-    saved::{Saved, Shortcut, valid_shortcuts},
+    saved::{Saved, Shortcut},
     windows_ui,
 };
 use serde_json::{Value, json};
@@ -500,6 +500,36 @@ impl Browser {
     fn handle(&mut self, action: Action) -> Result<()> {
         match action {
             Action::Sidebar(value) => self.sidebar_action(value),
+            Action::Content(id, source, msg)
+                if msg["action"] == "set-shortcuts"
+                    && Page::from_url(&source) == Some(Page::Home) =>
+            {
+                if let Some(tab) = self.tabs.iter().find(|tab| {
+                    tab.id == id && tab.view.url().ok().as_deref() == Some(source.as_str())
+                }) {
+                    let result = (|| -> Result<()> {
+                        let base: Vec<Shortcut> = serde_json::from_value(msg["base"].clone())?;
+                        let shortcuts: Vec<Shortcut> =
+                            serde_json::from_value(msg["shortcuts"].clone())?;
+                        let mut saved = self.data.borrow().saved.clone();
+                        saved.replace_shortcuts(&base, shortcuts)?;
+                        saved.save(&self.saved_path)?;
+                        self.data.borrow_mut().saved = saved;
+                        Ok(())
+                    })();
+                    let (success, message) = match result {
+                        Ok(()) => (true, String::new()),
+                        Err(err) => (false, err.to_string()),
+                    };
+                    let _ = tab.view.evaluate_script(&format!(
+                        "window.shortcutSaveResult?.({}, {})",
+                        success,
+                        json!(message)
+                    ));
+                    self.sync_shortcuts();
+                }
+                Ok(())
+            }
             Action::Content(id, source, msg) if self.tabs[self.active].id == id => {
                 let action = msg["action"].as_str().unwrap_or("");
                 if action == "content-click" {
@@ -515,21 +545,6 @@ impl Browser {
                 match (Page::from_url(&source), action) {
                     (Some(Page::Home), "navigate") => {
                         self.navigate(msg["url"].as_str().unwrap_or(""))?
-                    }
-                    (Some(Page::Home), "set-shortcuts") => {
-                        let shortcuts: Vec<Shortcut> =
-                            serde_json::from_value(msg["shortcuts"].clone())?;
-                        if !valid_shortcuts(&shortcuts) {
-                            return Err(
-                                "Enter a name and a valid HTTP or HTTPS address for each shortcut."
-                                    .into(),
-                            );
-                        }
-                        let mut saved = self.data.borrow().saved.clone();
-                        saved.shortcuts = shortcuts;
-                        saved.save(&self.saved_path)?;
-                        self.data.borrow_mut().saved = saved;
-                        self.sync_shortcuts();
                     }
                     (Some(Page::Home), "request-shortcuts") => self.sync_shortcuts(),
                     (Some(Page::Settings), "set-preference") => {
@@ -792,6 +807,20 @@ impl Browser {
             "reload" => unsafe {
                 windows_ui::core(self.view())?.Reload()?;
             },
+            "add-shortcut" => {
+                let url = self.view().url()?;
+                let title = windows_ui::page_metadata(self.view()).0;
+                let mut saved = self.data.borrow().saved.clone();
+                match saved.add_page_shortcut(&title, &url) {
+                    Ok(()) => {
+                        saved.save(&self.saved_path)?;
+                        self.data.borrow_mut().saved = saved;
+                        self.sync_shortcuts();
+                        self.status("Page added to shortcuts.");
+                    }
+                    Err(message) => self.status(message),
+                }
+            }
             "bookmark" => {
                 let url = self.view().url()?;
                 if web_url(&url).is_some() && !self.data.borrow().saved.bookmarks.contains(&url) {
