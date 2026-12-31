@@ -1,0 +1,672 @@
+use crate::{
+    model::{Page, Preferences, web_url},
+    windows_ui,
+};
+use serde_json::{Value, json};
+use std::{
+    borrow::Cow,
+    cell::RefCell,
+    error::Error,
+    fs,
+    path::{Path, PathBuf},
+    rc::Rc,
+};
+use tao::{
+    event::{Event, WindowEvent},
+    event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy},
+    window::{Fullscreen, Window, WindowBuilder},
+};
+use wry::{
+    PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder,
+    dpi::{PhysicalPosition, PhysicalSize},
+};
+
+const SIDEBAR: &str = include_str!("sidebar.html");
+const SIDEBAR_URL: &str = "http://bishnoi.ui.invalid/sidebar";
+const SIDEBAR_PROTOCOL_URL: &str = "bishnoi://ui.invalid/sidebar";
+const RAIL: f64 = 64.0;
+const MENU: f64 = 320.0;
+type Result<T> = std::result::Result<T, Box<dyn Error>>;
+
+#[derive(Default)]
+struct Data {
+    prefs: Preferences,
+    history: Vec<String>,
+    bookmarks: Vec<String>,
+    downloads: Vec<String>,
+}
+
+struct Tab {
+    id: u64,
+    view: WebView,
+    blocker: Option<String>,
+}
+
+enum Action {
+    Sidebar(Value),
+    Content(u64, String, Value),
+    Loaded(u64),
+    Popup(u64, String),
+    Download(String),
+    Cleared(bool),
+    Status(String),
+}
+
+struct Browser {
+    sidebar: WebView,
+    tabs: Vec<Tab>,
+    active: usize,
+    next_id: u64,
+    menu: bool,
+    clearing: bool,
+    data: Rc<RefCell<Data>>,
+    profile: WebContext,
+    prefs_path: PathBuf,
+    proxy: EventLoopProxy<Action>,
+    window: Window,
+}
+
+pub fn run() {
+    if let Err(error) = start() {
+        eprintln!("Could not start Bishnoi: {error}");
+    }
+}
+
+fn start() -> Result<()> {
+    let event_loop = EventLoopBuilder::<Action>::with_user_event().build();
+    let proxy = event_loop.create_proxy();
+    let directory =
+        PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("LOCALAPPDATA is not set")?)
+            .join("Bishnoi");
+    fs::create_dir_all(&directory)?;
+    let prefs_path = directory.join("preferences.json");
+    let prefs = match fs::read(&prefs_path) {
+        Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_default(),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Preferences::default(),
+        Err(err) => return Err(err.into()),
+    };
+    let data = Rc::new(RefCell::new(Data {
+        prefs,
+        ..Data::default()
+    }));
+    let window = WindowBuilder::new()
+        .with_title("Bishnoi Browser")
+        .with_inner_size(tao::dpi::LogicalSize::new(1280.0, 800.0))
+        .with_min_inner_size(tao::dpi::LogicalSize::new(400.0, 330.0))
+        .build(&event_loop)?;
+    let side = proxy.clone();
+    let mut profile = WebContext::new(Some(directory.join("WebView2")));
+    let sidebar = WebViewBuilder::new_as_child(&window)
+        .with_web_context(&mut profile)
+        .with_custom_protocol("bishnoi".into(), |request| {
+            if request.uri().to_string() == SIDEBAR_PROTOCOL_URL {
+                internal_response(200, SIDEBAR.as_bytes().into())
+            } else {
+                internal_response(404, b"Page not found.".as_slice().into())
+            }
+        })
+        .with_url(SIDEBAR_PROTOCOL_URL)
+        .with_bounds(bounds(&window, false).0)
+        .with_navigation_handler(|url| url == SIDEBAR_URL)
+        .with_new_window_req_handler(|_| false)
+        .with_ipc_handler(move |request| {
+            if request.uri().to_string() == SIDEBAR_URL
+                && let Ok(value) = serde_json::from_str(request.body())
+            {
+                let _ = side.send_event(Action::Sidebar(value));
+            }
+        })
+        .build()?;
+
+    let mut browser = Browser {
+        sidebar,
+        tabs: Vec::new(),
+        active: 0,
+        next_id: 1,
+        menu: false,
+        clearing: false,
+        data,
+        profile,
+        prefs_path,
+        proxy,
+        window,
+    };
+    let initial_url = std::env::args_os()
+        .nth(1)
+        .and_then(|arg| web_url(arg.to_str()?).map(String::from))
+        .unwrap_or_else(|| Page::Home.url());
+    browser.open_tab(&initial_url)?;
+    event_loop.run(move |event, _, flow| {
+        *flow = ControlFlow::Wait;
+        match event {
+            Event::WindowEvent {
+                event: WindowEvent::CloseRequested,
+                ..
+            } => *flow = ControlFlow::Exit,
+            Event::WindowEvent {
+                event: WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. },
+                ..
+            } => browser.layout(),
+            Event::UserEvent(action) => {
+                if let Err(err) = browser.handle(action) {
+                    browser.status(&err.to_string());
+                }
+            }
+            _ => {}
+        }
+    })
+}
+
+impl Browser {
+    fn view(&self) -> &WebView {
+        &self.tabs[self.active].view
+    }
+
+    fn open_tab(&mut self, url: &str) -> Result<()> {
+        let id = self.next_id;
+        self.next_id += 1;
+        let ipc = self.proxy.clone();
+        let load = self.proxy.clone();
+        let popup = self.proxy.clone();
+        let download = self.proxy.clone();
+        let data = self.data.clone();
+        let view = WebViewBuilder::new_as_child(&self.window)
+            .with_web_context(&mut self.profile)
+            .with_visible(false)
+            .with_focused(false)
+            .with_bounds(bounds(&self.window, self.menu).1)
+            .with_devtools(true)
+            .with_initialization_script(include_str!("loading_bar.js"))
+            .with_custom_protocol("bishnoi".into(), move |request| {
+                let uri = request.uri().to_string();
+                match Page::from_protocol_uri(&uri) {
+                    Some(page) => internal_response(
+                        200,
+                        Cow::Owned(render(page, &data.borrow()).into_bytes()),
+                    ),
+                    None => internal_response(404, b"Page not found.".as_slice().into()),
+                }
+            })
+            .with_navigation_handler(|url| {
+                Page::from_url(&url).is_some() || web_url(&url).is_some() || url == "about:blank"
+            })
+            .with_ipc_handler(move |request| {
+                let source = request.uri().to_string();
+                if let Ok(value) = serde_json::from_str::<Value>(request.body())
+                    && (Page::from_url(&source).is_some() || value["action"] == "content-click")
+                {
+                    let _ = ipc.send_event(Action::Content(id, source, value));
+                }
+            })
+            .with_on_page_load_handler(move |event, _| {
+                if matches!(event, PageLoadEvent::Finished) {
+                    let _ = load.send_event(Action::Loaded(id));
+                }
+            })
+            .with_new_window_req_handler(move |url| {
+                if let Some(url) = web_url(&url) {
+                    let _ = popup.send_event(Action::Popup(id, url.into()));
+                }
+                false
+            })
+            .with_download_completed_handler(move |url, path, success| {
+                let label = path
+                    .as_ref()
+                    .and_then(|path| path.file_name())
+                    .map(|name| name.to_string_lossy());
+                let status = if success {
+                    "Completed"
+                } else {
+                    "Did not complete"
+                };
+                let _ = download.send_event(Action::Download(format!(
+                    "{status}: {}",
+                    label.as_deref().unwrap_or(&url)
+                )));
+            })
+            .build()?;
+        let blocker_enabled = self.data.borrow().prefs.ad_blocker;
+        let blocker = if blocker_enabled {
+            Some(windows_ui::add_ad_blocker(&view)?)
+        } else {
+            None
+        };
+        view.load_url(url)?;
+        self.tabs.push(Tab { id, view, blocker });
+        self.select(self.tabs.len() - 1)?;
+        Ok(())
+    }
+
+    fn select(&mut self, index: usize) -> Result<()> {
+        self.active = index;
+        self.layout();
+        self.view().focus()?;
+        self.sync_sidebar()
+    }
+
+    fn layout(&self) {
+        let (rail, content) = bounds(&self.window, self.menu);
+        let _ = self.sidebar.set_bounds(rail);
+        for (index, tab) in self.tabs.iter().enumerate() {
+            let active = self.active == index;
+            if active {
+                let _ = tab.view.set_bounds(content);
+            }
+            let _ = tab.view.set_visible(active);
+        }
+    }
+
+    fn set_menu(&mut self, open: bool) {
+        self.menu = open;
+        self.layout();
+        let _ = self
+            .sidebar
+            .evaluate_script(&format!("window.setMenuOpen?.({open})"));
+    }
+
+    fn sync_sidebar(&self) -> Result<()> {
+        let tabs: Vec<_> = self
+            .tabs
+            .iter()
+            .map(|tab| {
+                let url = tab.view.url().ok().unwrap_or_default();
+                let (url, title) = if let Some(page) = Page::from_url(&url) {
+                    let title = match page {
+                        Page::Home => "New Tab",
+                        Page::Settings => "Settings",
+                        Page::History => "History",
+                        Page::Bookmarks => "Bookmarks",
+                        Page::Downloads => "Downloads",
+                    };
+                    (format!("bishnoi://{}", page.name()), title.to_string())
+                } else {
+                    let title = web_url(&url)
+                        .and_then(|url| url.host_str().map(str::to_string))
+                        .unwrap_or_else(|| "New Tab".into());
+                    (url, title)
+                };
+                json!({"id": tab.id, "url": url, "title": title})
+            })
+            .collect();
+        let prefs = self.data.borrow().prefs;
+        self.sidebar.evaluate_script(&format!(
+            "window.setTheme?.({}); window.updateTabs?.({},{})",
+            prefs.dark_mode,
+            json!(tabs),
+            self.active
+        ))?;
+        Ok(())
+    }
+
+    fn status(&mut self, message: &str) {
+        let script = format!("window.setStatus?.({})", json!(message));
+        if self.view().url().ok().as_deref().and_then(Page::from_url) == Some(Page::Settings) {
+            let _ = self.view().evaluate_script(&script);
+        } else {
+            self.set_menu(true);
+            let _ = self.sidebar.evaluate_script(&script);
+        }
+    }
+
+    fn refresh(&self, page: Page) {
+        for tab in &self.tabs {
+            if tab.view.url().ok().as_deref().and_then(Page::from_url) == Some(page) {
+                let _ = unsafe { windows_ui::core(&tab.view).and_then(|core| core.Reload()) };
+            }
+        }
+    }
+
+    fn navigate(&self, input: &str) -> Result<()> {
+        let url = self
+            .data
+            .borrow()
+            .prefs
+            .resolve(input)
+            .ok_or("Enter a web address or a search term.")?;
+        self.view().load_url(&url)?;
+        Ok(())
+    }
+
+    fn handle(&mut self, action: Action) -> Result<()> {
+        match action {
+            Action::Sidebar(value) => self.sidebar_action(value),
+            Action::Content(id, source, msg) if self.tabs[self.active].id == id => {
+                let action = msg["action"].as_str().unwrap_or("");
+                if action == "content-click" {
+                    if self.menu {
+                        self.set_menu(false);
+                    }
+                    return Ok(());
+                }
+                let current = self.view().url().unwrap_or_default();
+                if current != source {
+                    return Ok(());
+                }
+                match (Page::from_url(&source), action) {
+                    (Some(Page::Home), "navigate") => {
+                        self.navigate(msg["url"].as_str().unwrap_or(""))?
+                    }
+                    (Some(Page::Settings), "set-preference") => {
+                        if let Err(err) =
+                            self.change_preference(msg["key"].as_str().unwrap_or(""), &msg["value"])
+                        {
+                            // Put the controls back in sync if saving or applying the value failed.
+                            let _ = self.view().evaluate_script(&format!(
+                                "window.setPreferences?.({})",
+                                json!(self.data.borrow().prefs)
+                            ));
+                            return Err(err);
+                        }
+                    }
+                    (Some(Page::Settings), "clear") => self.clear()?,
+                    (Some(Page::Settings), "default-browser") => {
+                        let proxy = self.proxy.clone();
+                        std::thread::spawn(move || {
+                            let message = match windows_ui::open_default_apps() {
+                                Ok(()) => "Select Bishnoi in Windows Default apps and assign HTTP and HTTPS.".into(),
+                                Err(err) => format!("Could not open Default apps: {err}"),
+                            };
+                            let _ = proxy.send_event(Action::Status(message));
+                        });
+                    }
+                    _ => {}
+                }
+                Ok(())
+            }
+            Action::Loaded(id) => {
+                if let Some(url) = self
+                    .tabs
+                    .iter()
+                    .find(|tab| tab.id == id)
+                    .and_then(|tab| tab.view.url().ok())
+                    .filter(|url| web_url(url).is_some())
+                {
+                    let mut data = self.data.borrow_mut();
+                    if !self.clearing && data.history.last() != Some(&url) {
+                        data.history.push(url);
+                    }
+                }
+                self.sync_sidebar()
+            }
+            Action::Popup(id, url) if self.tabs[self.active].id == id => self.open_tab(&url),
+            Action::Download(message) => {
+                self.data.borrow_mut().downloads.push(message);
+                self.refresh(Page::Downloads);
+                Ok(())
+            }
+            Action::Cleared(success) => {
+                self.clearing = false;
+                if success {
+                    self.data.borrow_mut().history.clear();
+                    self.refresh(Page::History);
+                    self.status("Browsing history, cookies, and cached data cleared.");
+                } else {
+                    self.status("Windows could not clear browsing data.");
+                }
+                Ok(())
+            }
+            Action::Status(message) => {
+                self.status(&message);
+                Ok(())
+            }
+            _ => Ok(()),
+        }
+    }
+
+    fn sidebar_action(&mut self, msg: Value) -> Result<()> {
+        match msg["action"].as_str().unwrap_or("") {
+            "request-tabs" => self.sync_sidebar()?,
+            "set-menu" => self.set_menu(msg["open"].as_bool().unwrap_or(false)),
+            "navigate" => self.navigate(msg["url"].as_str().unwrap_or(""))?,
+            "new-tab" => self.open_tab(&Page::Home.url())?,
+            "switch-tab" | "close-tab" => {
+                if let Some(index) = self
+                    .tabs
+                    .iter()
+                    .position(|tab| Some(tab.id) == msg["tabId"].as_u64())
+                {
+                    if msg["action"] == "switch-tab" {
+                        self.select(index)?;
+                    } else if self.tabs.len() == 1 {
+                        // Replace the final tab with a fresh tab and fresh navigation history.
+                        self.open_tab(&Page::Home.url())?;
+                        self.tabs.remove(0);
+                        self.select(0)?;
+                    } else {
+                        self.tabs.remove(index);
+                        let active = if index < self.active {
+                            self.active - 1
+                        } else {
+                            self.active.min(self.tabs.len() - 1)
+                        };
+                        self.select(active)?;
+                    }
+                }
+            }
+            "home" => self.view().load_url(&Page::Home.url())?,
+            "back" => {
+                let core = windows_ui::core(self.view())?;
+                unsafe {
+                    let mut allowed = Default::default();
+                    core.CanGoBack(&mut allowed)?;
+                    if allowed.as_bool() {
+                        core.GoBack()?;
+                    }
+                }
+            }
+            "forward" => {
+                let core = windows_ui::core(self.view())?;
+                unsafe {
+                    let mut allowed = Default::default();
+                    core.CanGoForward(&mut allowed)?;
+                    if allowed.as_bool() {
+                        core.GoForward()?;
+                    }
+                }
+            }
+            "reload" => unsafe {
+                windows_ui::core(self.view())?.Reload()?;
+            },
+            "bookmark" => {
+                let url = self.view().url()?;
+                if web_url(&url).is_some() && !self.data.borrow().bookmarks.contains(&url) {
+                    self.data.borrow_mut().bookmarks.push(url);
+                    self.refresh(Page::Bookmarks);
+                }
+            }
+            "clear" => self.clear()?,
+            "devtools" => self.view().open_devtools(),
+            "zoom" => self.view().zoom(1.0)?,
+            "print" => self.view().print()?,
+            "find" => {
+                if let Some(query) = msg["query"].as_str().filter(|q| !q.trim().is_empty()) {
+                    self.view().evaluate_script(&format!(
+                        "({})({})",
+                        include_str!("find.js"),
+                        json!(query)
+                    ))?;
+                }
+            }
+            "fullscreen" => self.window.set_fullscreen(
+                self.window
+                    .fullscreen()
+                    .is_none()
+                    .then_some(Fullscreen::Borderless(None)),
+            ),
+            name => {
+                if let Some(page) = Page::named(name) {
+                    self.view().load_url(&page.url())?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn clear(&mut self) -> Result<()> {
+        if !self.clearing {
+            let proxy = self.proxy.clone();
+            windows_ui::clear_data(self.view(), move |success| {
+                let _ = proxy.send_event(Action::Cleared(success));
+            })?;
+            self.clearing = true;
+            self.status("Clearing browsing data…");
+        }
+        Ok(())
+    }
+
+    fn change_preference(&mut self, key: &str, value: &Value) -> Result<()> {
+        let old = self.data.borrow().prefs;
+        let mut prefs = old;
+        prefs.update(key, value).ok_or("Invalid preference")?;
+        if old == prefs {
+            return Ok(());
+        }
+        if old.ad_blocker != prefs.ad_blocker {
+            if let Err(err) = self.set_ad_blocker(prefs.ad_blocker) {
+                let _ = self.set_ad_blocker(old.ad_blocker);
+                return Err(err);
+            }
+        }
+        if let Err(err) = save_preferences(&self.prefs_path, prefs) {
+            if old.ad_blocker != prefs.ad_blocker {
+                let _ = self.set_ad_blocker(old.ad_blocker);
+            }
+            return Err(err);
+        }
+        self.data.borrow_mut().prefs = prefs;
+        self.sync_sidebar()?;
+        for tab in &self.tabs {
+            match tab.view.url().ok().as_deref().and_then(Page::from_url) {
+                Some(Page::Settings) => {
+                    let _ = tab
+                        .view
+                        .evaluate_script(&format!("window.setPreferences?.({})", json!(prefs)));
+                }
+                Some(page) => {
+                    let _ = tab.view.evaluate_script(&format!(
+                        "document.body.classList.toggle('light', {}); document.body.classList.toggle('minimal', {});",
+                        !prefs.dark_mode, page == Page::Home && !prefs.start_page
+                    ));
+                }
+                None => {}
+            }
+        }
+        if old.ad_blocker != prefs.ad_blocker {
+            self.status("Saved. The ad blocker change applies when a page loads.");
+        } else {
+            self.status("Saved.");
+        }
+        Ok(())
+    }
+
+    fn set_ad_blocker(&mut self, enabled: bool) -> Result<()> {
+        for tab in &mut self.tabs {
+            if enabled && tab.blocker.is_none() {
+                tab.blocker = Some(windows_ui::add_ad_blocker(&tab.view)?);
+            } else if !enabled && let Some(id) = tab.blocker.as_deref() {
+                windows_ui::remove_ad_blocker(&tab.view, id)?;
+                tab.blocker = None;
+            }
+        }
+        Ok(())
+    }
+}
+
+fn internal_response(
+    status: u16,
+    body: Cow<'static, [u8]>,
+) -> wry::http::Response<Cow<'static, [u8]>> {
+    wry::http::Response::builder()
+        .status(status)
+        .header("Content-Type", "text/html; charset=utf-8")
+        .header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'")
+        .header("Cache-Control", "no-store")
+        .body(body)
+        .unwrap()
+}
+
+fn bounds(window: &Window, menu: bool) -> (Rect, Rect) {
+    let size = window.inner_size();
+    let width = if menu { MENU } else { RAIL };
+    let width = ((width * window.scale_factor()).round() as u32)
+        .min(size.width.saturating_sub(1))
+        .max(1);
+    let height = size.height.max(1);
+    (
+        Rect {
+            position: PhysicalPosition::new(0, 0).into(),
+            size: PhysicalSize::new(width, height).into(),
+        },
+        Rect {
+            position: PhysicalPosition::new(width as i32, 0).into(),
+            size: PhysicalSize::new(size.width.saturating_sub(width).max(1), height).into(),
+        },
+    )
+}
+
+fn save_preferences(path: &Path, prefs: Preferences) -> Result<()> {
+    let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
+    fs::write(&tmp, serde_json::to_vec_pretty(&prefs)?)?;
+    if let Err(err) = fs::rename(&tmp, path) {
+        let _ = fs::remove_file(&tmp);
+        return Err(err.into());
+    }
+    Ok(())
+}
+
+fn escape(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
+}
+
+fn render(page: Page, data: &Data) -> String {
+    let theme = if data.prefs.dark_mode { "" } else { "light" };
+    match page {
+        Page::Home => include_str!("home.html")
+            .replace("{{theme}}", theme)
+            .replace(
+                "{{home-mode}}",
+                if data.prefs.start_page { "" } else { "minimal" },
+            ),
+        Page::Settings => include_str!("settings.html")
+            .replace("{{theme}}", theme)
+            .replace("{{preferences}}", &json!(data.prefs).to_string()),
+        page => {
+            let (heading, entries, empty) = match page {
+                Page::History => ("History", &data.history, "No browsing history yet."),
+                Page::Bookmarks => ("Bookmarks", &data.bookmarks, "No bookmarks yet."),
+                Page::Downloads => ("Downloads", &data.downloads, "No completed downloads yet."),
+                _ => unreachable!(),
+            };
+            let rows: String = entries
+                .iter()
+                .rev()
+                .take(200)
+                .map(|value| {
+                    let safe = escape(value);
+                    if page != Page::Downloads && web_url(value).is_some() {
+                        format!("<li><a href=\"{safe}\">{safe}</a></li>")
+                    } else {
+                        format!("<li>{safe}</li>")
+                    }
+                })
+                .collect();
+            let body = if rows.is_empty() {
+                format!("<p>{empty}</p>")
+            } else {
+                format!("<ul>{rows}</ul>")
+            };
+            format!(
+                r#"<!doctype html><meta charset="utf-8"><title>{heading}</title>
+<style>
+body{{color-scheme:dark;background:#17171d;color:#f7f8fa;padding:32px;font:16px system-ui}}
+body.light{{color-scheme:light;background:#f4f4f8;color:#24242b}}
+li{{overflow-wrap:anywhere;padding:8px}}a{{color:inherit}}
+</style><body class="{theme}"><h1>{heading}</h1>{body}</body>"#
+            )
+        }
+    }
+}

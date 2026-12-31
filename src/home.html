@@ -1,0 +1,59 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bishnoi New Tab</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:radial-gradient(circle at 50% 15%,rgba(251,84,43,.16),transparent 30%),linear-gradient(160deg,#17171d 0%,#101014 100%);color:#f5f6f8;overflow:auto}
+#dashboard{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:40px 24px 70px}
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.mark{width:54px;height:54px;border-radius:16px;background:linear-gradient(135deg,#ff7a54,#fb542b);display:grid;place-items:center;font-size:28px;font-weight:900;color:#fff;box-shadow:0 12px 34px rgba(251,84,43,.28)}
+.brand h1{font-size:42px;margin:0;font-weight:800;letter-spacing:-.02em}
+.brand small{display:block;color:#a8acb8;margin-top:4px;font-size:13px;font-weight:500}
+.search-box{width:min(680px,86vw);height:54px;background:rgba(36,36,44,.95);border:1px solid #454552;border-radius:16px;display:flex;align-items:center;padding:0 18px;box-shadow:0 16px 50px rgba(0,0,0,.28)}
+.search-box:focus-within{border-color:#fb542b;box-shadow:0 16px 50px rgba(251,84,43,.12)}
+.search-box input{min-width:0;flex:1;background:transparent;border:0;color:#fff;font-size:16px;outline:none}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;width:min(680px,86vw);margin-top:4px}
+.card{height:96px;background:rgba(30,30,38,.72);border:1px solid #34343f;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#d5d8df;text-decoration:none}
+.card:hover{transform:translateY(-3px);background:rgba(43,43,54,.92);border-color:#6a6a78;color:#fff}
+.tile{width:36px;height:36px;border-radius:10px;background:#3a3a44;display:grid;place-items:center;font-size:16px;margin-bottom:8px}
+.card span{font-size:12px;font-weight:500}
+@media (max-width: 800px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));width:min(520px,86vw)}.search-box{width:min(520px,86vw)}}
+.minimal .brand,.minimal .cards{display:none}
+body.light{color-scheme:light;background:#f4f4f8;color:#24242b}
+.light .search-box,.light .card{background:#fff;border-color:#d4d4df;color:#24242b}
+.light input{color:#24242b}
+.light .brand small{color:#585862}
+.light .tile{background:#ededf3}
+</style></head>
+<body class="{{theme}} {{home-mode}}">
+<div id="dashboard">
+  <div class="brand">
+    <div class="mark">B</div>
+    <div>
+      <h1>Bishnoi</h1>
+      <small>Fast. Private. Focused.</small>
+    </div>
+  </div>
+  <form class="search-box" id="search-form">
+    <input id="dash-search" type="text" aria-label="Search the web or type a URL" placeholder="Search the web or type a URL..." required autofocus>
+  </form>
+  <div class="cards">
+    <a class="card" href="https://www.youtube.com"><div class="tile">&#9654;</div><span>YouTube</span></a>
+    <a class="card" href="https://github.com"><div class="tile">&lt;/&gt;</div><span>GitHub</span></a>
+    <a class="card" href="https://google.com"><div class="tile">&#8981;</div><span>Google</span></a>
+    <a class="card" href="http://bishnoi.ui.invalid/settings"><div class="tile">&#9881;</div><span>Settings</span></a>
+  </div>
+</div>
+<script>
+document.getElementById('search-form').addEventListener('submit', function(event) {
+  event.preventDefault();
+  var url = document.getElementById('dash-search').value.trim();
+  if (url) window.ipc.postMessage(JSON.stringify({action: 'navigate', url: url}));
+});
+</script>
+</body></html>
