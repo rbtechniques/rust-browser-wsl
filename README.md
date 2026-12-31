@@ -1,8 +1,6 @@
-<<<<<<< HEAD
-﻿# Bishnoi
 =======
 # Bishnoi
->>>>>>> 47bfdadc70fd87dbc892720b87712d6978bad6ff
+
 
 Tiny Rust web browser. Fast? We try. Private? Tracker blocker helps.
 
