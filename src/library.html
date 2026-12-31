@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{heading}}</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#17171d;color:#f7f8fa;font:16px 'Segoe UI',system-ui,sans-serif}main{max-width:860px;margin:auto;padding:48px 24px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}h1{margin:0;font-size:32px}p{color:#abb0bd}input{width:100%;padding:11px;border:1px solid #4b4b59;border-radius:9px;background:#202027;color:inherit;font:inherit}ul{list-style:none;padding:0;margin:20px 0}li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;margin-bottom:10px;border:1px solid #34343f;border-radius:14px;background:#202027}li span{min-width:0;overflow-wrap:anywhere}a{color:inherit}button{border:1px solid #4b4b59;border-radius:9px;background:#2a2a34;color:inherit;padding:9px 12px;font:inherit;cursor:pointer}button:hover{border-color:#fb542b}button:focus-visible,input:focus-visible{outline:2px solid #fb542b;outline-offset:2px}[hidden]{display:none!important}body.light{color-scheme:light;background:#f4f4f8;color:#24242b}.light li,.light input,.light button{background:#fff;border-color:#d4d4df}.light p{color:#585862}
+</style></head><body class="{{theme}}"><main>
+<header><div><h1>{{heading}}</h1><p>Entries from this session (up to 200 shown)</p></div><button type="button" id="clear-history" hidden>Clear history</button></header>
+<label for="filter">Search {{heading}}</label><input id="filter" type="search" placeholder="Filter by address">
+<ul id="entries">{{rows}}</ul><p id="empty" hidden>No matching entries.</p>
+</main><script>
+(function() {
+  var kind = '{{kind}}';
+  var rows = Array.from(document.querySelectorAll('[data-entry]'));
+  var filter = document.getElementById('filter');
+  function update() {
+    var query = filter.value.trim().toLowerCase();
+    var visible = 0;
+    rows.forEach(function(row) {
+      row.hidden = !row.querySelector('span').textContent.toLowerCase().includes(query);
+      if (!row.hidden) visible++;
+    });
+    document.getElementById('empty').hidden = visible !== 0;
+  }
+  filter.addEventListener('input', update);
+  document.querySelectorAll('[data-index]').forEach(function(button) {
+    button.addEventListener('click', function() {
+      window.ipc.postMessage(JSON.stringify({action:'remove-entry', index:Number(button.dataset.index), url:button.dataset.url}));
+    });
+  });
+  var clear = document.getElementById('clear-history');
+  clear.hidden = kind !== 'history';
+  clear.addEventListener('click', function() {
+    if (confirm('Clear browsing history for this session?')) window.ipc.postMessage(JSON.stringify({action:'clear-history'}));
+  });
+  update();
+})();
+</script></body></html>
