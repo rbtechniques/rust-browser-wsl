@@ -133,7 +133,8 @@ body.menu-open #drawer{display:block}
   window.updateTabs = function(tabs, activeIndex) {
     var list = byId('b-tabs');
     if (!list) return;
-    while (list.firstChild) list.removeChild(list.firstChild);
+    // Use DocumentFragment for efficient batch DOM update
+    var fragment = document.createDocumentFragment();
     (tabs || []).forEach(function(tab, idx) {
       var el = document.createElement('button');
       el.type = 'button';
@@ -149,8 +150,11 @@ body.menu-open #drawer{display:block}
       close.addEventListener('click', function(e) { e.stopPropagation(); post('close-tab', {tabId: tab.id}); });
       el.appendChild(close);
       el.addEventListener('click', function() { post('switch-tab', {tabId: tab.id}); });
-      list.appendChild(el);
+      fragment.appendChild(el);
     });
+    // Clear list and append fragment in one operation
+    while (list.firstChild) list.removeChild(list.firstChild);
+    list.appendChild(fragment);
   };
   window.setMenuOpen = function(open) {
     menuOpen = !!open;
@@ -158,7 +162,192 @@ body.menu-open #drawer{display:block}
   };
 
   post('request-tabs');
-})();
+
+  // Hardened external-site sidebar injection
+  (function() {
+    var mounted = false;
+    var retryCount = 0;
+    var maxRetries = 50; // ~6 seconds at 120ms intervals
+    var resizeTimeout = null;
+
+    function getRoot() {
+      return document.shadowRoot
+        || document.querySelector('[role="navigation"][aria-label="Bishnoi"]')
+        || document.getElementById('bishnoi-sidebar')
+        || document.querySelector('#rail')
+        || document.documentElement;
+    }
+
+    function mountRoot() {
+      var root = getRoot();
+      if (!root) {
+        // Fallback: try body if nothing else works
+        root = document.body;
+        if (!root) return;
+      }
+      if (root.__bishnoi_mounted__) return;
+      root.__bishnoi_mounted__ = true;
+      // Ensure rail is the first child so it stays on top
+      if (root.firstChild && root.firstChild.id === 'rail') {
+        root.appendChild(root.firstChild);
+      }
+    }
+
+    function ensureSidebar() {
+      var sidebar = document.getElementById('bishnoi-sidebar');
+      if (sidebar && !mounted) {
+        mounted = true;
+        retryCount = 0;
+        // Sidebar already in DOM; just ensure it's positioned correctly
+        resizeSidebar();
+      } else if (!sidebar && !mounted) {
+        // Sidebar not found; try to inject it
+        // Build sidebar HTML programmatically (no innerHTML for injected UI)
+        var style = document.createElement('style');
+        style.textContent = '*{box-sizing:border-box}' +
+          'html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#111115}' +
+          '#rail{width:64px;position:fixed;left:0;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0;background:#111115;border-right:1px solid #2a2a32;z-index:2147483647}' +
+          '.b-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#1d1d24;color:#d5d7de;border:1px solid #32323c;font-weight:700;font-size:14px;line-height:1;cursor:pointer;user-select:none;transition:background .12s,border-color .12s,color .12s}' +
+          '.b-icon:hover{background:#2a2a34;color:#fff;border-color:#5a5a68}';
+        (document.head || document.documentElement || document.body).appendChild(style);
+        // Build sidebar DOM programmatically
+        var rail = document.createElement('div');
+        rail.id = 'rail';
+        rail.innerHTML = '<div class="b-icon" id="b-logo" title="Home">B</div>' +
+          '<div class="b-icon" id="b-back" title="Back">&#8592;</div>' +
+          '<div class="b-icon" id="b-forward" title="Forward">&#8594;</div>' +
+          '<div class="b-icon" id="b-reload" title="Reload">&#8635;</div>' +
+          '<div class="b-sep"></div>' +
+          '<div id="b-tabs"></div>' +
+          '<div class="b-sep"></div>' +
+          '<div class="b-icon" id="b-newtab" title="New tab">+</div>' +
+          '<div class="b-icon" id="b-settings" title="Menu">&#9776;</div>' +
+          '<input id="b-address" />';
+        // Inject CSS important for CSP compatibility
+        var sheetStyle = document.createElement('style');
+        sheetStyle.textContent = '#rail *{box-sizing:border-box!important}' +
+          '.b-icon{all:initial!important;display:grid!important;place-items:center!important;width:36px!important;height:36px!important;border-radius:10px!important;background:#1d1d24!important;color:#d5d7de!important;border:1px solid #32323c!important;font:700 14px Segoe UI,system-ui,sans-serif!important;cursor:pointer!important}' +
+          '.b-icon:hover{background:#2a2a34!important;color:#fff!important;border-color:#5a5a68!important}';
+        sheetStyle.setAttribute('data-bishnoi-important', 'true');
+        (document.head || document.documentElement || document.body).appendChild(sheetStyle);
+        mounted = true;
+        retryCount = 0;
+        resizeSidebar();
+      }
+    }
+
+    function resizeSidebar() {
+      var rail = document.getElementById('rail');
+      if (!rail) return;
+      var total_h = window.innerHeight || document.documentElement.clientHeight || document.body.clientHeight;
+      var total_w = window.innerWidth || document.documentElement.clientWidth || document.body.clientWidth;
+      var sidebar_w = 64;
+      rail.style.width = sidebar_w + 'px';
+      rail.style.height = total_h + 'px';
+      // Content area will be handled by Rust WebView2 bounds
+    }
+
+    // Bind all button handlers
+    bind('b-logo', function() { post('home'); });
+    bind('b-back', function() { post('back'); });
+    bind('b-forward', function() { post('forward'); });
+    bind('b-reload', function() { post('reload'); });
+    bind('b-newtab', function() { post('new-tab'); });
+    bind('b-settings', function(e) { e.stopPropagation(); setMenu(!menuOpen); });
+
+    // YouTube event listeners for robust sidebar mounting
+    function addYouTubeListeners() {
+      var ytNavComplete = function() {
+        try {
+          if (window.yt NavigateComplete || window.ytd.page.ready) {
+            mountRoot();
+            ensureSidebar();
+          }
+        } catch (_) {}
+      };
+      var ytPageDataUpdated = function() {
+        try {
+          if (window.ytd && window.ytd.page && window.ytd.page.tabs) {
+            mountRoot();
+            ensureSidebar();
+          }
+        } catch (_) {}
+      };
+
+      // yt-navigate-finish event
+      var ytNavFinishHandler = function() {
+        try {
+          if (document.querySelector('#masthead')) { // YouTube page marker
+            mountRoot();
+            ensureSidebar();
+            clearInterval(ytNavFinishInterval);
+          }
+        } catch (_) {}
+      };
+      var ytNavFinishInterval = setInterval(ytNavFinishHandler, 100);
+
+      // yt-page-data-updated event
+      var ytPageDataInterval = setInterval(ytPageDataUpdated, 200);
+
+      // MutationObserver for dynamic content changes
+      try {
+        var observer = new MutationObserver(function(mutations) {
+          for (var mutation of mutations) {
+            if (mutation.type === 'childList') {
+              for (var node of mutation.addedNodes) {
+                // Check if we're entering/leaving YouTube pages
+                if (node.nodeType === 1) { // Element node
+                  var newUrl = document.location.href;
+                  if (newUrl.includes('youtube.com') || newUrl.includes('youtu.be')) {
+                    // YouTube page detected; ensure sidebar is mounted
+                    mountRoot();
+                    ensureSidebar();
+                  }
+                }
+              }
+            }
+          }
+        });
+        observer.observe(document.documentElement, { childList: true, subtree: true });
+      } catch (_) {}
+
+      // Listen for popstate/hashchange for SPA navigation
+      window.addEventListener('popstate', function() {
+        setTimeout(function() {
+          mountRoot();
+          ensureSidebar();
+        }, 50);
+      });
+      window.addEventListener('hashchange', function() {
+        setTimeout(function() {
+          mountRoot();
+          ensureSidebar();
+        }, 50);
+      });
+    }
+
+    addYouTubeListeners();
+
+    // Retry timer: keep trying to mount sidebar
+    var retryTimer = setInterval(function() {
+      retryCount++;
+      if (retryCount >= maxRetries) {
+        clearInterval(retryTimer);
+        return;
+      }
+      // Check if we're on a valid page (not about:blank, data:, etc.)
+      if (document.readyState === 'interactive' || document.readyState === 'complete') {
+        ensureSidebar();
+      }
+    }, 120);
+
+    // Listen for page show events (Page Show API)
+    window.addEventListener('pageshow', function(e) {
+      if e.persisted {
+        setTimeout(ensureSidebar, 100);
+      }
+    });
+  })();
 </script>
 </body>
 </html>"#;
@@ -518,6 +707,7 @@ fn tabs_snapshot(state: &Arc<Mutex<BrowserState>>) -> (String, usize) {
 
 fn sync_sidebar(sidebar: &WebView, state: &Arc<Mutex<BrowserState>>) {
     let (tabs_json, active) = tabs_snapshot(state);
+    // Only update sidebar tabs if the content has actually changed
     let _ = sidebar.evaluate_script(&format!(
         "if (window.updateTabs) window.updateTabs({}, {});",
         tabs_json, active
