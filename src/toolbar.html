@@ -5,11 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Address bar</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101017;color:#f0eef8;font:14px 'Segoe UI',system-ui,sans-serif}#address-bar{height:46px;display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.07)}input{min-width:0;flex:1;height:34px;padding:0 13px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:#1b1a25;color:inherit;font:inherit;outline:none}input::placeholder{color:#9693a4}input:focus{border-color:#a99be7;box-shadow:0 0 0 2px rgba(169,155,231,.12)}button{height:34px;padding:0 13px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:#24232f;color:#e9e7f1;font:600 12px 'Segoe UI',system-ui,sans-serif;cursor:pointer}button:hover{background:#343240}#clear{padding:0 11px;font-size:17px;color:#c6c3d2}button:focus-visible{outline:2px solid #c1b5ff;outline-offset:2px}
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101017;color:#f0eef8;font:14px 'Segoe UI',system-ui,sans-serif}#address-bar{height:46px;display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.07)}input{min-width:0;flex:1;height:34px;padding:0 13px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:#1b1a25;color:inherit;font:inherit;outline:none}input::placeholder{color:#9693a4}input:focus{border-color:#a99be7;box-shadow:0 0 0 2px rgba(169,155,231,.12)}button{height:34px;padding:0 13px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:#24232f;color:#e9e7f1;font:600 12px 'Segoe UI',system-ui,sans-serif;cursor:pointer}button:hover{background:#343240}#clear{padding:0 11px;font-size:17px;color:#c6c3d2}button:focus-visible{outline:2px solid #c1b5ff;outline-offset:2px}#address-bar{overflow-x:auto;scrollbar-width:none}#address-bar::-webkit-scrollbar{display:none}#address{min-width:96px}.nav-button{width:32px;min-width:32px;padding:0;display:grid;place-items:center;background:transparent;border-color:transparent}.nav-button svg{width:18px;height:18px;display:block}.nav-button:hover{background:#292735}#go,#clear{flex:none}@media(max-width:300px){#go,#clear{display:none}#address-bar{gap:2px;padding:6px 4px}.nav-button{width:clamp(18px,8vw,32px);min-width:clamp(18px,8vw,32px)}.nav-button svg{width:16px;height:16px}#address{min-width:0;padding:0 6px}}
 </style>
 </head>
 <body>
 <div id="address-bar" role="search">
+  <button class="nav-button" type="button" id="back" aria-label="Back" title="Back (Alt+Left)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+  <button class="nav-button" type="button" id="forward" aria-label="Forward" title="Forward (Alt+Right)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+  <button class="nav-button" type="button" id="reload" aria-label="Reload" title="Reload (Ctrl+R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M19 12a7 7 0 1 0-1.6 4.5"/></svg></button>
+  <button class="nav-button" type="button" id="home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5.5 9v11h13V9M10 20v-6h4v6"/></svg></button>
   <input id="address" type="text" aria-label="Search or enter an address" placeholder="Search or enter an address">
   <button id="clear" type="button" aria-label="Clear address" title="Clear address">&#215;</button>
   <button id="go" type="button">Go</button>
@@ -28,6 +32,9 @@
     input.blur();
     post('navigate', {url: value});
   }
+  ['back', 'forward', 'reload', 'home'].forEach(function(action) {
+    document.getElementById(action).addEventListener('click', function() { post(action); });
+  });
   document.getElementById('go').addEventListener('click', navigate);
   document.getElementById('clear').addEventListener('click', function() {
     input.value = '';

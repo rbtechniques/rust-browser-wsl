@@ -131,6 +131,14 @@ impl Preferences {
     }
 }
 
+// Only these actions are accepted from the toolbar's privileged IPC bridge.
+pub fn toolbar_action_allowed(action: &str) -> bool {
+    matches!(
+        action,
+        "navigate" | "request-tabs" | "home" | "back" | "forward" | "reload"
+    )
+}
+
 pub fn web_url(input: &str) -> Option<Url> {
     let url = Url::parse(input).ok()?;
     let host = url.host_str()?;
@@ -141,6 +149,23 @@ pub fn web_url(input: &str) -> Option<Url> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn toolbar_actions_are_limited_to_navigation() {
+        for action in [
+            "navigate",
+            "request-tabs",
+            "home",
+            "back",
+            "forward",
+            "reload",
+        ] {
+            assert!(toolbar_action_allowed(action));
+        }
+        for action in ["clear", "move-tab", "bookmark", "set-preference", ""] {
+            assert!(!toolbar_action_allowed(action));
+        }
+    }
 
     #[test]
     fn extension_profile_only_loads_external_web_pages() {

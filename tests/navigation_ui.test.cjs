@@ -119,3 +119,17 @@ test('address and find controls can be focused by browser keyboard commands', ()
   assert.equal(sidebar.element('find-form').hidden, false);
   assert.equal(sidebar.document.activeElement, sidebar.element('find-input'));
 });
+
+test('toolbar navigation controls send their corresponding browser actions', () => {
+  const html = fs.readFileSync('src/toolbar.html', 'utf8');
+  const sidebar = fs.readFileSync('src/sidebar.html', 'utf8');
+  const { element, messages } = page('src/toolbar.html');
+  messages.shift();
+  for (const action of ['back', 'forward', 'reload', 'home']) {
+    assert.match(html, new RegExp('<button[^>]*id="' + action + '"'));
+    element(action).events.click();
+    assert.deepEqual(messages.pop(), {action});
+  }
+  assert.doesNotMatch(sidebar, /id="b-(?:back|forward|reload)"/);
+  assert.match(sidebar, /<div class="b-icon" id="b-logo" aria-hidden="true">/);
+});

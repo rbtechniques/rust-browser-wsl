@@ -41,7 +41,13 @@ cargo run
 
 ## Use
 
-- Enter an address or search from the new tab page or the sidebar menu.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3fa9ea34902e6f2f12c89e6cb57393043cecb95a285b0c3f43d53edc7ec9606d -->
+
+- Use Back, Forward, Reload, and Home beside the address bar. Enter an address or search from the toolbar, new tab page, or sidebar menu.
+
+<!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:05f3cc85d0ddb61e487f5246f0ab4c6b823d8215ecdfdab39cfce30330f2df8f -->
