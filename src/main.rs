@@ -312,7 +312,7 @@ body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:radial-grad
     <a class="card" href="https://www.youtube.com"><div class="tile">&#9654;</div><span>YouTube</span></a>
     <a class="card" href="https://github.com"><div class="tile">&lt;/&gt;</div><span>GitHub</span></a>
     <a class="card" href="https://google.com"><div class="tile">&#8981;</div><span>Google</span></a>
-    <a class="card" href="https://www.wikipedia.org"><div class="tile">W</div><span>Wikipedia</span></a>
+    <a class="card" href="https://web.gpuscore.com/"><div class="tile">W</div><span>TEST</span></a>
   </div>
 </div>
 <script>
