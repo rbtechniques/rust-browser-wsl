@@ -1,4 +1,9 @@
-use std::{io, os::windows::process::CommandExt, path::PathBuf, process::Command};
+use std::{
+    io,
+    os::windows::process::CommandExt,
+    path::{Path, PathBuf},
+    process::Command,
+};
 use webview2_com::{
     AddScriptToExecuteOnDocumentCreatedCompletedHandler, ClearBrowsingDataCompletedHandler,
     Microsoft::Web::WebView2::Win32::{ICoreWebView2, ICoreWebView2_13, ICoreWebView2Profile2},
@@ -9,6 +14,19 @@ use wry::{WebView, WebViewExtWindows};
 pub fn core(view: &WebView) -> windows::core::Result<ICoreWebView2> {
     // Wry owns the WebView2 controller and calls this on its UI thread.
     unsafe { view.controller().CoreWebView2() }
+}
+
+pub fn show_download_folder(path: &Path) -> io::Result<()> {
+    let folder = path
+        .parent()
+        .ok_or_else(|| io::Error::other("Download folder is unavailable"))?;
+    let system = PathBuf::from(
+        std::env::var_os("SystemRoot").ok_or_else(|| io::Error::other("SystemRoot is not set"))?,
+    );
+    Command::new(system.join("explorer.exe"))
+        .arg(folder)
+        .spawn()?;
+    Ok(())
 }
 
 pub fn add_ad_blocker(view: &WebView) -> io::Result<String> {

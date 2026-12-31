@@ -1,6 +1,8 @@
 #[cfg(windows)]
 mod browser;
 #[cfg(any(windows, test))]
+mod downloads;
+#[cfg(any(windows, test))]
 mod model;
 #[cfg(windows)]
 mod windows_ui;
