@@ -7,6 +7,8 @@ mod downloads;
 #[cfg(windows)]
 mod extensions;
 #[cfg(any(windows, test))]
+mod library;
+#[cfg(any(windows, test))]
 mod model;
 #[cfg(windows)]
 mod windows_ui;

@@ -1,7 +1,8 @@
 use crate::{
     adblock,
-    downloads::{Download, escape, render_downloads},
+    downloads::{Download, render_downloads},
     extensions,
+    library::{remove_entry, render_library},
     model::{Page, Preferences, extension_browsing_url_allowed, web_url},
     windows_ui,
 };
@@ -49,6 +50,7 @@ struct Tab {
     blocker: Option<String>,
     network_blocker: Rc<Cell<bool>>,
     extension_mode: bool,
+    zoom: f64,
 }
 
 enum Action {
@@ -72,6 +74,7 @@ struct Browser {
     active: usize,
     next_id: u64,
     next_download_id: u64,
+    closed_tabs: Vec<(String, bool)>,
     menu: bool,
     clearing: bool,
     clear_remaining: u8,
@@ -169,6 +172,7 @@ fn start() -> Result<()> {
         active: 0,
         next_id: 1,
         next_download_id: 1,
+        closed_tabs: Vec::new(),
         menu: false,
         clearing: false,
         clear_remaining: 0,
@@ -325,8 +329,37 @@ impl Browser {
             blocker,
             network_blocker,
             extension_mode,
+            zoom: 1.0,
         });
         self.select(self.tabs.len() - 1)?;
+        Ok(())
+    }
+
+    fn close_tab(&mut self, index: usize) -> Result<()> {
+        let url = self.tabs[index].view.url().unwrap_or_default();
+        let extension_mode = self.tabs[index].extension_mode;
+        if self.tabs.len() == 1 {
+            // Keep a usable tab even when the last one is closed.
+            self.open_tab(&Page::Home.url())?;
+            self.tabs.remove(index);
+            self.select(0)?;
+        } else {
+            self.tabs.remove(index);
+            let active = if index < self.active {
+                self.active - 1
+            } else {
+                self.active.min(self.tabs.len() - 1)
+            };
+            self.select(active)?;
+        }
+        if (Page::from_url(&url).is_some() || web_url(&url).is_some())
+            && (!extension_mode || extension_browsing_url_allowed(&url))
+        {
+            self.closed_tabs.push((url, extension_mode));
+            if self.closed_tabs.len() > 20 {
+                self.closed_tabs.remove(0);
+            }
+        }
         Ok(())
     }
 
@@ -494,6 +527,25 @@ impl Browser {
                         self.open_tab_mode("https://www.youtube.com/", true)?;
                     }
 
+                    (Some(page @ (Page::History | Page::Bookmarks)), "remove-entry") => {
+                        if let (Some(index), Some(url)) = (
+                            msg["index"].as_u64().and_then(|n| usize::try_from(n).ok()),
+                            msg["url"].as_str(),
+                        ) {
+                            let mut data = self.data.borrow_mut();
+                            let entries = if page == Page::History {
+                                &mut data.history
+                            } else {
+                                &mut data.bookmarks
+                            };
+                            remove_entry(entries, index, url);
+                        }
+                        self.refresh(page);
+                    }
+                    (Some(Page::History), "clear-history") => {
+                        self.data.borrow_mut().history.clear();
+                        self.refresh(Page::History);
+                    }
                     (Some(Page::Downloads), "clear-downloads") => {
                         self.data.borrow_mut().downloads.clear();
                         self.refresh(Page::Downloads);
@@ -628,22 +680,34 @@ impl Browser {
                 {
                     if msg["action"] == "switch-tab" {
                         self.select(index)?;
-                    } else if self.tabs.len() == 1 {
-                        // Replace the final tab with a fresh tab and fresh navigation history.
-                        self.open_tab(&Page::Home.url())?;
-                        self.tabs.remove(0);
-                        self.select(0)?;
                     } else {
-                        self.tabs.remove(index);
-                        let active = if index < self.active {
-                            self.active - 1
-                        } else {
-                            self.active.min(self.tabs.len() - 1)
-                        };
-                        self.select(active)?;
+                        self.close_tab(index)?;
                     }
                 }
             }
+            "reopen-tab" => {
+                if let Some((url, extension_mode)) = self.closed_tabs.last().cloned() {
+                    self.open_tab_mode(&url, extension_mode)?;
+                    self.closed_tabs.pop();
+                } else {
+                    self.status("No recently closed tabs.");
+                }
+            }
+            "close-other-tabs" => {
+                let active_id = self.tabs[self.active].id;
+                for index in (0..self.tabs.len()).rev() {
+                    if self.tabs[index].id != active_id {
+                        self.close_tab(index)?;
+                    }
+                }
+            }
+            "close-tabs-right" => {
+                for index in (self.active + 1..self.tabs.len()).rev() {
+                    self.close_tab(index)?;
+                }
+            }
+            "next-tab" => self.select((self.active + 1) % self.tabs.len())?,
+            "previous-tab" => self.select((self.active + self.tabs.len() - 1) % self.tabs.len())?,
             "home" => {
                 if self.tabs[self.active].extension_mode {
                     self.open_tab(&Page::Home.url())?;
@@ -683,7 +747,16 @@ impl Browser {
             }
             "clear" => self.clear()?,
             "devtools" => self.view().open_devtools(),
-            "zoom" => self.view().zoom(1.0)?,
+            "zoom" | "zoom-in" | "zoom-out" => {
+                let tab = &mut self.tabs[self.active];
+                let zoom = match msg["action"].as_str().unwrap_or("") {
+                    "zoom-in" => (tab.zoom + 0.1).min(5.0),
+                    "zoom-out" => (tab.zoom - 0.1).max(0.25),
+                    _ => 1.0,
+                };
+                tab.view.zoom(zoom)?;
+                tab.zoom = zoom;
+            }
             "print" => self.view().print()?,
             "find" => {
                 if let Some(query) = msg["query"].as_str().filter(|q| !q.trim().is_empty()) {
@@ -877,38 +950,7 @@ fn render(page: Page, data: &Data) -> String {
             .replace("{{theme}}", theme)
             .replace("{{preferences}}", &json!(data.prefs).to_string()),
         Page::Downloads => render_downloads(theme, &data.downloads),
-        page => {
-            let (heading, entries, empty) = match page {
-                Page::History => ("History", &data.history, "No browsing history yet."),
-                Page::Bookmarks => ("Bookmarks", &data.bookmarks, "No bookmarks yet."),
-                _ => unreachable!(),
-            };
-            let rows: String = entries
-                .iter()
-                .rev()
-                .take(200)
-                .map(|value| {
-                    let safe = escape(value);
-                    if web_url(value).is_some() {
-                        format!("<li><a href=\"{safe}\">{safe}</a></li>")
-                    } else {
-                        format!("<li>{safe}</li>")
-                    }
-                })
-                .collect();
-            let body = if rows.is_empty() {
-                format!("<p>{empty}</p>")
-            } else {
-                format!("<ul>{rows}</ul>")
-            };
-            format!(
-                r#"<!doctype html><meta charset="utf-8"><title>{heading}</title>
-<style>
-body{{color-scheme:dark;background:#17171d;color:#f7f8fa;padding:32px;font:16px system-ui}}
-body.light{{color-scheme:light;background:#f4f4f8;color:#24242b}}
-li{{overflow-wrap:anywhere;padding:8px}}a{{color:inherit}}
-</style><body class="{theme}"><h1>{heading}</h1>{body}</body>"#
-            )
-        }
+        Page::History => render_library(theme, true, &data.history),
+        Page::Bookmarks => render_library(theme, false, &data.bookmarks),
     }
 }

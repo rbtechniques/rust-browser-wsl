@@ -24,7 +24,15 @@ cargo run
 
 - Enter an address or search from the new tab page or the sidebar menu.
 - Use the sidebar to open, switch, and close tabs. Each tab keeps its own page and Back/Forward history. Press Delete on a focused tab to close it.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:44ce74095ada00389ec1fa536bf0f1bef375ff95d4efd6faba2fdc7f250d0fa3 -->
+
 - Open the menu for Settings, History, Bookmarks, Downloads, and page commands.
+- Use the menu to reopen up to 20 recently closed tabs, switch tabs, close other tabs or tabs below the current tab, and zoom in or out. Reopening restores the address and profile, not the tab's navigation history.
+- Search the displayed history and bookmarks by address, remove individual entries, or clear the session history without clearing cookies. Each list shows its 200 most recent entries.
+
+<!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:66963f17248f88bb8d0eb4ed0970406fd17514486ff47ebe31c33b0d29693471 -->
