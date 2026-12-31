@@ -264,34 +264,7 @@ body.menu-open #drawer{display:block}
         observer.observe(document.documentElement, { childList: true, subtree: true });
       } catch (_) {}
 
-      // Listen for popstate/hashchange for SPA navigation
-      window.addEventListener('popstate', function() {
-        setTimeout(function() {
-          mountRoot();
-          ensureSidebar();
-        }, 50);
-      });
-      window.addEventListener('hashchange', function() {
-        setTimeout(function() {
-          mountRoot();
-          ensureSidebar();
-        }, 50);
-      });
-    }
-
-    // Old YouTube listeners removed
-
-    // Retry timer: keep trying to mount sidebar
-    var retryTimer = setInterval(function() {
-      retryCount++;
-      if (retryCount >= maxRetries) {
-        clearInterval(retryTimer);
-        return;
-      }
-      // Check if we're on a valid page (not about:blank, data:, etc.)
-      // Old retry timer removed
-
-    // Old page show listener removed
+    // Old YouTube listeners, retry timer, and page show removed
   })();
 </script>
 </body>
