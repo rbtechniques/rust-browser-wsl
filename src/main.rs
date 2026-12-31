@@ -7,11 +7,15 @@ mod downloads;
 #[cfg(windows)]
 mod extensions;
 #[cfg(any(windows, test))]
+mod keyboard;
+#[cfg(any(windows, test))]
 mod library;
 #[cfg(any(windows, test))]
 mod model;
 #[cfg(any(windows, test))]
 mod saved;
+#[cfg(any(windows, test))]
+mod tab_order;
 #[cfg(windows)]
 mod windows_ui;
 

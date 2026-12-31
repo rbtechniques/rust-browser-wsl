@@ -40,3 +40,53 @@ test('sidebar renders descriptive tab names, icons and actions', () => {
   assert.equal(expanded.hidden, false);
   assert.equal(document.getElementById('no-matching-tabs').hidden, true);
 });
+
+test('tabs can be reordered by drag or keyboard while keeping tab focus', () => {
+  const script = fs.readFileSync('src/sidebar.html', 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+  const document = {activeElement:null, body:{classList:{toggle(){}}}, addEventListener(){}, querySelectorAll(){ return []; }};
+  function element() {
+    return {children:[], dataset:{}, attrs:{}, events:{}, value:'', hidden:false,
+      classList:{add(){}, remove(){}, toggle(){}},
+      get firstChild() { return this.children[0]; },
+      removeChild(child) { this.children.splice(this.children.indexOf(child), 1); },
+      appendChild(child) { if (child.fragment) this.children.push(...child.children); else this.children.push(child); },
+      setAttribute(key, value) { this.attrs[key] = value; },
+      addEventListener(key, fn) { this.events[key] = fn; }, querySelectorAll() { return []; },
+      getBoundingClientRect() { return {top:10, height:40}; },
+      focus() { document.activeElement = this; }};
+  }
+  const nodes = new Map();
+  document.getElementById = id => { if (!nodes.has(id)) nodes.set(id, element()); return nodes.get(id); };
+  document.createElement = element;
+  document.createDocumentFragment = () => { const fragment = element(); fragment.fragment = true; return fragment; };
+  const messages = [];
+  const window = {ipc:{postMessage: value => messages.push(JSON.parse(value))}};
+  vm.runInNewContext(script, {document, window, URL});
+  messages.shift();
+  const tabs = [{id:1, url:'https://one.example/', title:'One'}, {id:2, url:'https://two.example/', title:'Two'}, {id:3, url:'https://three.example/', title:'Three'}];
+  window.updateTabs(tabs, 0);
+  const rail = document.getElementById('b-tabs');
+  const expanded = document.getElementById('expanded-tabs');
+  const first = rail.children[0], second = rail.children[1];
+  assert.equal(first.draggable, true);
+  const transfer = {setData() {}};
+  first.events.dragstart({target:{closest:() => null}, dataTransfer:transfer});
+  let prevented = false;
+  second.events.dragover({clientY:45, dataTransfer:transfer, preventDefault(){ prevented = true; }});
+  assert.equal(prevented, true);
+  second.events.drop({clientY:45, preventDefault(){}});
+  assert.deepEqual(messages.pop(), {action:'move-tab', tabId:1, targetId:2, after:true});
+  // A drag originating outside the tab list cannot trigger a move.
+  second.events.drop({clientY:15, preventDefault(){}});
+  assert.equal(messages.length, 0);
+  expanded.children[1].focus();
+  let keyPrevented = false;
+  expanded.children[1].events.keydown({key:'ArrowUp', altKey:true, shiftKey:true, preventDefault(){keyPrevented = true;}});
+  assert.equal(keyPrevented, true);
+  assert.deepEqual(messages.pop(), {action:'move-tab', tabId:2, targetId:1, after:false});
+  window.updateTabs([tabs[1], tabs[0], tabs[2]], 1);
+  assert.equal(document.activeElement, expanded.children[0]);
+  assert.equal(document.activeElement.dataset.tabId, '2');
+  expanded.children[0].events.keydown({key:'ArrowUp', altKey:true, shiftKey:true, preventDefault(){}});
+  assert.equal(messages.length, 0);
+});

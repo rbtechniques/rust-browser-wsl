@@ -1,4 +1,7 @@
-use crate::adblock;
+use crate::{
+    adblock,
+    keyboard::{ShortcutKey, shortcut_key},
+};
 use std::{
     cell::Cell,
     io,
@@ -8,9 +11,9 @@ use std::{
     rc::Rc,
 };
 use webview2_com::{
-    AddScriptToExecuteOnDocumentCreatedCompletedHandler, ClearBrowsingDataCompletedHandler,
-    DocumentTitleChangedEventHandler, FaviconChangedEventHandler,
-    Microsoft::Web::WebView2::Win32::*, NavigationStartingEventHandler,
+    AcceleratorKeyPressedEventHandler, AddScriptToExecuteOnDocumentCreatedCompletedHandler,
+    ClearBrowsingDataCompletedHandler, DocumentTitleChangedEventHandler,
+    FaviconChangedEventHandler, Microsoft::Web::WebView2::Win32::*, NavigationStartingEventHandler,
     NewWindowRequestedEventHandler, SourceChangedEventHandler, WebResourceRequestedEventHandler,
     take_pwstr,
 };
@@ -18,6 +21,9 @@ use windows::{
     Win32::{
         Foundation::BOOL,
         System::{Com::IStream, WinRT::EventRegistrationToken},
+        UI::Input::KeyboardAndMouse::{
+            GetKeyState, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
+        },
     },
     core::{HSTRING, Interface, PWSTR, w},
 };
@@ -26,6 +32,51 @@ use wry::{WebView, WebViewExtWindows};
 pub fn core(view: &WebView) -> windows::core::Result<ICoreWebView2> {
     // Wry owns the WebView2 controller and calls this on its UI thread.
     unsafe { view.controller().CoreWebView2() }
+}
+
+// WebView2 receives keyboard input before the host window does. Handle only
+// explicit browser shortcuts, then dispatch work after the callback returns.
+pub fn install_keyboard_shortcuts(
+    view: &WebView,
+    dispatch: impl Fn(ShortcutKey) + 'static,
+) -> windows::core::Result<()> {
+    let mut token = EventRegistrationToken::default();
+    unsafe {
+        view.controller().add_AcceleratorKeyPressed(
+            &AcceleratorKeyPressedEventHandler::create(Box::new(move |_, args| {
+                let Some(args) = args else { return Ok(()) };
+                let mut kind = COREWEBVIEW2_KEY_EVENT_KIND::default();
+                let mut key = 0;
+                let mut status = COREWEBVIEW2_PHYSICAL_KEY_STATUS::default();
+                args.KeyEventKind(&mut kind)?;
+                if kind != COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN
+                    && kind != COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN
+                {
+                    return Ok(());
+                }
+                args.VirtualKey(&mut key)?;
+                args.PhysicalKeyStatus(&mut status)?;
+                let down = |key: i32| GetKeyState(key) < 0;
+                let command = shortcut_key(
+                    key,
+                    down(VK_CONTROL.0.into()),
+                    down(VK_SHIFT.0.into()),
+                    down(VK_MENU.0.into()),
+                    down(VK_LWIN.0.into()) || down(VK_RWIN.0.into()),
+                );
+                if let Some(command) = command {
+                    args.SetHandled(true)?;
+                    if !status.WasKeyDown.as_bool()
+                        || matches!(command, ShortcutKey::NextTab | ShortcutKey::PreviousTab)
+                    {
+                        dispatch(command);
+                    }
+                }
+                Ok(())
+            })),
+            &mut token,
+        )
+    }
 }
 
 pub fn show_download_folder(path: &Path) -> io::Result<()> {
