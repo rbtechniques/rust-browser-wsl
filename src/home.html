@@ -14,7 +14,8 @@ body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:radial-grad
 .search-box:focus-within{border-color:#aaa;box-shadow:0 16px 50px #000,inset 0 1px rgba(255,255,255,.12)}.search-box input{min-width:0;flex:1;background:transparent;border:0;color:#fff;font-size:16px;outline:none}
 .search-box button{border:1px solid #555;border-radius:10px;background:linear-gradient(#3a3a3a,#222);color:#fff;font:600 14px 'Segoe UI',system-ui,sans-serif;padding:9px 14px;cursor:pointer}
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;width:min(680px,86vw);margin-top:4px}.card{height:96px;background:rgba(28,28,28,.65);border:1px solid rgba(255,255,255,.12);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ddd;text-decoration:none;box-shadow:0 12px 30px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.06);backdrop-filter:blur(16px);transition:transform .15s,background .15s,border-color .15s}.card:hover{transform:translateY(-3px);background:rgba(55,55,55,.75);border-color:#777;color:#fff}.tile{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.1);display:grid;place-items:center;font-size:16px;margin-bottom:8px}.card span{font-size:12px;font-weight:500}
-button:focus-visible,.card:focus-visible{outline:2px solid #ddd;outline-offset:3px}@media (max-width:800px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));width:min(520px,86vw)}.search-box{width:min(520px,86vw)}}.minimal .brand,.minimal .cards{display:none}
+button:focus-visible,.card:focus-visible{outline:2px solid #ddd;outline-offset:3px}@media (max-width:800px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));width:min(520px,86vw)}.search-box{width:min(520px,86vw)}}.minimal .brand,.minimal .shortcuts{display:none}
+.shortcuts{width:min(680px,86vw)}.cards{width:100%}.shortcut{position:relative}.shortcut .card{width:100%}.shortcut-edit{position:absolute;top:5px;right:5px}.shortcut-edit,.shortcut-add,#shortcut-form button{border:1px solid #666;border-radius:8px;background:#292929;color:#fff;padding:6px 10px;cursor:pointer}.shortcut-actions{display:flex;justify-content:flex-end;margin-top:12px}#shortcut-form{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}#shortcut-form[hidden]{display:none}#shortcut-form input{flex:1 1 160px;min-width:0;background:#222;color:#fff;border:1px solid #666;border-radius:8px;padding:9px;font:inherit}#shortcut-error{color:#ffb4b4}
 </style></head>
 <body class="{{theme}} {{home-mode}}">
 <div id="dashboard">
@@ -34,12 +35,16 @@ button:focus-visible,.card:focus-visible{outline:2px solid #ddd;outline-offset:3
     <input id="dash-search" type="text" aria-label="Search the web or type a URL" placeholder="Search the web or type a URL..." required autofocus>
     <button id="search-button" type="button">Search</button>
   </div>
-  <div class="cards">
-    <a class="card" href="https://www.youtube.com"><div class="tile">&#9654;</div><span>YouTube</span></a>
-    <a class="card" href="https://github.com"><div class="tile">&lt;/&gt;</div><span>GitHub</span></a>
-    <a class="card" href="https://google.com"><div class="tile">&#8981;</div><span>Google</span></a>
-    <a class="card" href="http://bishnoi.ui.invalid/settings"><div class="tile">&#9881;</div><span>Settings</span></a>
-  </div>
+  <section class="shortcuts" aria-label="Shortcuts">
+    <div class="cards" id="shortcuts"></div>
+    <div class="shortcut-actions"><button type="button" class="shortcut-add" id="add-shortcut">Add shortcut</button></div>
+    <form id="shortcut-form" hidden>
+      <input id="shortcut-name" aria-label="Shortcut name" placeholder="Name" maxlength="100" required>
+      <input id="shortcut-url" aria-label="Shortcut address" placeholder="https://example.com" maxlength="2048" required>
+      <button type="submit">Save</button><button type="button" id="shortcut-cancel">Cancel</button><button type="button" id="shortcut-remove">Remove</button>
+    </form>
+    <p id="shortcut-error" role="status"></p>
+  </section>
 </div>
 <script>
 var searchInput = document.getElementById('dash-search');
@@ -51,5 +56,66 @@ document.getElementById('search-button').addEventListener('click', search);
 searchInput.addEventListener('keydown', function(event) {
   if (event.key === 'Enter') { event.preventDefault(); search(); }
 });
+var shortcuts = [];
+var editing = -1;
+var form = document.getElementById('shortcut-form');
+var nameInput = document.getElementById('shortcut-name');
+var urlInput = document.getElementById('shortcut-url');
+var error = document.getElementById('shortcut-error');
+function editShortcut(index) {
+  editing = index;
+  nameInput.value = index < 0 ? '' : shortcuts[index].name;
+  urlInput.value = index < 0 ? '' : shortcuts[index].url;
+  document.getElementById('shortcut-remove').hidden = index < 0;
+  error.textContent = '';
+  form.hidden = false;
+  nameInput.focus();
+}
+function saveShortcuts(next) {
+  window.ipc.postMessage(JSON.stringify({action:'set-shortcuts', shortcuts:next}));
+  form.hidden = true;
+}
+window.setShortcuts = function(items) {
+  shortcuts = items;
+  var cards = document.getElementById('shortcuts');
+  cards.replaceChildren();
+  items.forEach(function(item, index) {
+    var wrapper = document.createElement('div');
+    wrapper.className = 'shortcut';
+    var link = document.createElement('a');
+    link.className = 'card';
+    link.href = item.url === 'bishnoi://settings' ? 'http://bishnoi.ui.invalid/settings' : item.url;
+    var tile = document.createElement('div');
+    tile.className = 'tile';
+    tile.setAttribute('aria-hidden', 'true');
+    tile.textContent = item.name.charAt(0).toUpperCase();
+    var label = document.createElement('span');
+    label.textContent = item.name;
+    link.append(tile, label);
+    var edit = document.createElement('button');
+    edit.type = 'button'; edit.className = 'shortcut-edit'; edit.textContent = '⋯';
+    edit.setAttribute('aria-label', 'Edit ' + item.name);
+    edit.addEventListener('click', function() { editShortcut(index); });
+    wrapper.append(link, edit); cards.appendChild(wrapper);
+  });
+};
+document.getElementById('add-shortcut').addEventListener('click', function() { editShortcut(-1); });
+document.getElementById('shortcut-cancel').addEventListener('click', function() { form.hidden = true; });
+document.getElementById('shortcut-remove').addEventListener('click', function() {
+  if (editing < 0) return;
+  var next = shortcuts.slice(); next.splice(editing, 1); saveShortcuts(next);
+});
+form.addEventListener('submit', function(event) {
+  event.preventDefault();
+  var name = nameInput.value.trim(), url = urlInput.value.trim();
+  try {
+    if (!name || (url !== 'bishnoi://settings' && !['http:', 'https:'].includes(new URL(url).protocol))) throw new Error();
+  } catch (_) { error.textContent = 'Enter a name and a valid HTTP or HTTPS address.'; return; }
+  var next = shortcuts.slice(), item = {name:name, url:url};
+  if (editing < 0) next.push(item); else next[editing] = item;
+  if (next.length > 24) { error.textContent = 'You can add up to 24 shortcuts.'; return; }
+  saveShortcuts(next);
+});
+window.ipc.postMessage(JSON.stringify({action:'request-shortcuts'}));
 </script>
 </body></html>

@@ -13,6 +13,14 @@ pub(crate) fn render_library(theme: &str, history: bool, entries: &[String]) -> 
     include_str!("library.html")
         .replace("{{theme}}", theme)
         .replace("{{heading}}", heading)
+        .replace(
+            "{{description}}",
+            if history {
+                "Entries from this session (up to 200 shown)"
+            } else {
+                "Saved bookmarks (up to 200 shown)"
+            },
+        )
         .replace("{{kind}}", if history { "history" } else { "bookmarks" })
         .replace("{{rows}}", &rows)
 }

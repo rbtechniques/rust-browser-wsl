@@ -9,6 +9,7 @@ use std::{
 };
 use webview2_com::{
     AddScriptToExecuteOnDocumentCreatedCompletedHandler, ClearBrowsingDataCompletedHandler,
+    DocumentTitleChangedEventHandler, FaviconChangedEventHandler,
     Microsoft::Web::WebView2::Win32::*, NavigationStartingEventHandler,
     NewWindowRequestedEventHandler, SourceChangedEventHandler, WebResourceRequestedEventHandler,
     take_pwstr,
@@ -154,6 +155,51 @@ pub fn install_source_changed(
             &mut token,
         )
     }
+}
+
+pub fn page_metadata(view: &WebView) -> (String, String) {
+    let Ok(core) = core(view) else {
+        return (String::new(), String::new());
+    };
+    let mut title = PWSTR::null();
+    let mut icon = PWSTR::null();
+    unsafe {
+        let _ = core.DocumentTitle(&mut title);
+        if let Ok(core15) = core.cast::<ICoreWebView2_15>() {
+            let _ = core15.FaviconUri(&mut icon);
+        }
+    }
+    (take_pwstr(title), take_pwstr(icon))
+}
+
+pub fn install_metadata_changed(
+    view: &WebView,
+    changed: impl Fn() + 'static,
+) -> windows::core::Result<()> {
+    let core = core(view)?;
+    let changed = Rc::new(changed);
+    let title_changed = changed.clone();
+    let mut token = EventRegistrationToken::default();
+    unsafe {
+        core.add_DocumentTitleChanged(
+            &DocumentTitleChangedEventHandler::create(Box::new(move |_, _| {
+                title_changed();
+                Ok(())
+            })),
+            &mut token,
+        )?;
+        if let Ok(core15) = core.cast::<ICoreWebView2_15>() {
+            let mut icon_token = EventRegistrationToken::default();
+            core15.add_FaviconChanged(
+                &FaviconChangedEventHandler::create(Box::new(move |_, _| {
+                    changed();
+                    Ok(())
+                })),
+                &mut icon_token,
+            )?;
+        }
+    }
+    Ok(())
 }
 
 pub fn install_navigation_blocker(

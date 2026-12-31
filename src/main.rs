@@ -10,6 +10,8 @@ mod extensions;
 mod library;
 #[cfg(any(windows, test))]
 mod model;
+#[cfg(any(windows, test))]
+mod saved;
 #[cfg(windows)]
 mod windows_ui;
 

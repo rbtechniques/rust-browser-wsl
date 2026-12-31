@@ -97,7 +97,14 @@ cargo test
 
 ## Notes
 
-- History and bookmarks live in memory. Close app, gone.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f30628cda9cc78c3d8ef43f1c1279bf26f5bb7f596202dd8005eea6b14683b49 -->
+
+- History lives in memory and is cleared when the app closes. Bookmarks and new-tab shortcuts are saved under `%LOCALAPPDATA%\Bishnoi` and persist across sessions.
+- On the new tab page, use Add shortcut or the edit button on a shortcut to add, change, or remove destinations. The sidebar menu shows page titles and groups browser commands.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - Downloads shows the results of downloads completed or interrupted in this session.
 - Preferences and the browser profile are stored under `%LOCALAPPDATA%\Bishnoi`. The profile location changed from earlier versions, so you may need to sign back in to sites.
 
