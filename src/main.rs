@@ -191,84 +191,26 @@ body.menu-open #drawer{display:block}
       }
     }
 
-    function ensureSidebar() {
-      var sidebar = document.getElementById('bishnoi-sidebar');
-      if (sidebar && !mounted) {
-      // Old ensureSidebar/resizeSidebar removed - minimal version handles sidebar
-    // Old resizeSidebar removed - minimal version handles sidebar
-      var rail = document.getElementById('rail');
-      if (!rail) return;
-      var total_h = window.innerHeight || document.documentElement.clientHeight || document.body.clientHeight;
-      var total_w = window.innerWidth || document.documentElement.clientWidth || document.body.clientWidth;
-      var sidebar_w = 64;
-      rail.style.width = sidebar_w + 'px';
-      rail.style.height = total_h + 'px';
-      // Content area will be handled by Rust WebView2 bounds
+    // Minimal sidebar: rail already injected by Rust/outer scope
+    // Buttons are bound in the outer scope and this minimal IIFE
+
+    function post(action, payload) {
+      try {
+        var data = payload && typeof payload === 'object' ? Object.assign({action: action}, payload) : {action: action};
+        window.ipc.postMessage(JSON.stringify(data));
+      } catch (_) {}
+    }
+    function byId(id) { return document.getElementById(id); }
+    function bind(id, fn) { var el = byId(id); if (el) el.addEventListener('click', fn); }
+    var menuOpen = false;
+    function setMenu(open) {
+      menuOpen = !!open;
+      document.body.classList.toggle('menu-open', menuOpen);
     }
 
-    // Bind all button handlers
-    bind('b-logo', function() { post('home'); });
-    bind('b-back', function() { post('back'); });
-    bind('b-forward', function() { post('forward'); });
-    bind('b-reload', function() { post('reload'); });
+    // Button bindings for sidebar buttons
     bind('b-newtab', function() { post('new-tab'); });
     bind('b-settings', function(e) { e.stopPropagation(); setMenu(!menuOpen); });
-
-    // YouTube event listeners for robust sidebar mounting
-    function addYouTubeListeners() {
-      var ytNavComplete = function() {
-        try {
-          if (window.yt NavigateComplete || window.ytd.page.ready) {
-            mountRoot();
-            ensureSidebar();
-          }
-        } catch (_) {}
-      };
-      var ytPageDataUpdated = function() {
-        try {
-          if (window.ytd && window.ytd.page && window.ytd.page.tabs) {
-            mountRoot();
-            ensureSidebar();
-          }
-        } catch (_) {}
-      };
-
-      // Old YouTube listeners removed
-      var ytNavFinishHandler = function() {
-        try {
-          if (document.querySelector('#masthead')) { // YouTube page marker
-            mountRoot();
-            ensureSidebar();
-            clearInterval(ytNavFinishInterval);
-          }
-        } catch (_) {}
-      };
-      // Old YouTube intervals removed
-      var ytPageDataInterval = setInterval(ytPageDataUpdated, 200);
-
-      // MutationObserver for dynamic content changes
-      try {
-        var observer = new MutationObserver(function(mutations) {
-          for (var mutation of mutations) {
-            if (mutation.type === 'childList') {
-              for (var node of mutation.addedNodes) {
-                // Check if we're entering/leaving YouTube pages
-                if (node.nodeType === 1) { // Element node
-                  var newUrl = document.location.href;
-                  if (newUrl.includes('youtube.com') || newUrl.includes('youtu.be')) {
-                    // YouTube page detected; ensure sidebar is mounted
-                    mountRoot();
-                    ensureSidebar();
-                  }
-                }
-              }
-            }
-          }
-        });
-        observer.observe(document.documentElement, { childList: true, subtree: true });
-      } catch (_) {}
-
-    // Old YouTube listeners, retry timer, and page show removed
   })();
 </script>
 </body>
