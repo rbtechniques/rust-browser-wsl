@@ -1,3 +1,5 @@
+#[cfg(any(windows, test))]
+mod adblock;
 #[cfg(windows)]
 mod browser;
 #[cfg(any(windows, test))]

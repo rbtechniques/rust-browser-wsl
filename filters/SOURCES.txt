@@ -1,0 +1,6 @@
+EasyList and EasyPrivacy: https://easylist.to/easylist/easylist.txt and https://easylist.to/easylist/easyprivacy.txt
+Snapshots downloaded 2026-12-31. Version and commit are recorded in each list's header.
+The EasyList authors (https://easylist.to/); CC BY-SA 3.0 or later, see EASYLIST-LICENSE.txt. The lists are also available under GPL-3.0-or-later; see https://easylist.to/pages/licence.html.
+
+Brave first-party, Brave-specific and Brave unbreak: https://github.com/brave/adblock-lists/tree/e8c909e00804ee80132830a6b81d3cc0c2708666
+MPL 2.0; see BRAVE-LICENSE.txt.
