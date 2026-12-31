@@ -136,7 +136,13 @@ cargo test
 
 <!-- coderabbit-ai-generated-section:v1:c2ab90101dee9f349c9084a0a69006df276ab24cfa570a813579b147f3a24901 -->
 
-- On the new tab page, use Add shortcut or the edit button on a shortcut to add, change, reorder, or remove destinations. Use **Add page to shortcuts** in the sidebar menu to save the current web page. The sidebar menu shows page titles and groups browser commands.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:38bbc70c4a328743a956a0292ddb4a165a3e5967dbc0b90e647cd5d56179564f -->
+
+- On the new tab page, use Add shortcut or the edit button on a shortcut to add, change, reorder, or remove destinations. Page dots show additional shortcuts. Shortcut icons are requested anonymously from each site’s origin, with a fallback when unavailable. Use **Add page to shortcuts** in the sidebar menu to save the current web page. The sidebar menu shows page titles and groups browser commands.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

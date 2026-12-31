@@ -282,10 +282,19 @@ impl Browser {
                 .with_custom_protocol("bishnoi".into(), move |request| {
                     let uri = request.uri().to_string();
                     match Page::from_protocol_uri(&uri) {
-                        Some(page) => internal_response(
-                            200,
-                            Cow::Owned(render(page, &data.borrow()).into_bytes()),
-                        ),
+                        Some(page) => {
+                            let mut response = internal_response(
+                                200,
+                                Cow::Owned(render(page, &data.borrow()).into_bytes()),
+                            );
+                            if page == Page::Home {
+                                response.headers_mut().insert(
+                                    "Content-Security-Policy",
+                                    "default-src 'none'; img-src http: https:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'".parse().unwrap(),
+                                );
+                            }
+                            response
+                        },
                         None => internal_response(404, b"Page not found.".as_slice().into()),
                     }
                 })
