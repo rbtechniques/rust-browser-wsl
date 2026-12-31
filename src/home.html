@@ -17,6 +17,7 @@ body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:radial-grad
 .search-box{width:min(680px,86vw);height:54px;background:rgba(36,36,44,.95);border:1px solid #454552;border-radius:16px;display:flex;align-items:center;padding:0 18px;box-shadow:0 16px 50px rgba(0,0,0,.28)}
 .search-box:focus-within{border-color:#fb542b;box-shadow:0 16px 50px rgba(251,84,43,.12)}
 .search-box input{min-width:0;flex:1;background:transparent;border:0;color:#fff;font-size:16px;outline:none}
+.search-box button{border:0;border-radius:10px;background:#fb542b;color:#fff;font:600 14px "Segoe UI",system-ui,sans-serif;padding:9px 14px;cursor:pointer}
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;width:min(680px,86vw);margin-top:4px}
 .card{height:96px;background:rgba(30,30,38,.72);border:1px solid #34343f;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#d5d8df;text-decoration:none}
 .card:hover{transform:translateY(-3px);background:rgba(43,43,54,.92);border-color:#6a6a78;color:#fff}
@@ -39,9 +40,10 @@ body.light{color-scheme:light;background:#f4f4f8;color:#24242b}
       <small>Fast. Private. Focused.</small>
     </div>
   </div>
-  <form class="search-box" id="search-form">
+  <div class="search-box" role="search">
     <input id="dash-search" type="text" aria-label="Search the web or type a URL" placeholder="Search the web or type a URL..." required autofocus>
-  </form>
+    <button id="search-button" type="button">Search</button>
+  </div>
   <div class="cards">
     <a class="card" href="https://www.youtube.com"><div class="tile">&#9654;</div><span>YouTube</span></a>
     <a class="card" href="https://github.com"><div class="tile">&lt;/&gt;</div><span>GitHub</span></a>
@@ -50,10 +52,14 @@ body.light{color-scheme:light;background:#f4f4f8;color:#24242b}
   </div>
 </div>
 <script>
-document.getElementById('search-form').addEventListener('submit', function(event) {
-  event.preventDefault();
-  var url = document.getElementById('dash-search').value.trim();
+var searchInput = document.getElementById('dash-search');
+function search() {
+  var url = searchInput.value.trim();
   if (url) window.ipc.postMessage(JSON.stringify({action: 'navigate', url: url}));
+}
+document.getElementById('search-button').addEventListener('click', search);
+searchInput.addEventListener('keydown', function(event) {
+  if (event.key === 'Enter') { event.preventDefault(); search(); }
 });
 </script>
 </body></html>
