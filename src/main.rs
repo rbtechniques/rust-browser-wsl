@@ -63,7 +63,7 @@ body.menu-open #drawer{display:block}
   </div>
   <aside id="drawer">
     <div class="drawer-title">Menu</div>
-    <div id="b-menu">
+    <div id="b-settings">
       <button data-action="settings">Settings</button>
       <button data-action="find">Find in page</button>
       <button data-action="bookmark">Bookmark this page</button>
@@ -311,7 +311,7 @@ body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:radial-grad
   <div class="cards">
     <a class="card" href="https://www.youtube.com"><div class="tile">&#9654;</div><span>YouTube</span></a>
     <a class="card" href="https://github.com"><div class="tile">&lt;/&gt;</div><span>GitHub</span></a>
-    <a class="card" href="https://duckduckgo.com"><div class="tile">&#8981;</div><span>DuckDuckGo</span></a>
+    <a class="card" href="https://google.com"><div class="tile">&#8981;</div><span>Google</span></a>
     <a class="card" href="https://www.wikipedia.org"><div class="tile">W</div><span>Wikipedia</span></a>
   </div>
 </div>
