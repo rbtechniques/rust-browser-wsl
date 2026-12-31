@@ -163,19 +163,13 @@ body.menu-open #drawer{display:block}
 
   post('request-tabs');
 
-  // Hardened external-site sidebar injection
+  // Minimal sidebar mounting - just ensure rail is in DOM
   (function() {
-    var mounted = false;
-    var retryCount = 0;
-    var maxRetries = 50; // ~6 seconds at 120ms intervals
-    var resizeTimeout = null;
+    var rail = document.getElementById('rail');
+    if (rail) return; // Already mounted
 
     function getRoot() {
-      return document.shadowRoot
-        || document.querySelector('[role="navigation"][aria-label="Bishnoi"]')
-        || document.getElementById('bishnoi-sidebar')
-        || document.querySelector('#rail')
-        || document.documentElement;
+      return document.documentElement;
     }
 
     function mountRoot() {
@@ -196,47 +190,8 @@ body.menu-open #drawer{display:block}
     function ensureSidebar() {
       var sidebar = document.getElementById('bishnoi-sidebar');
       if (sidebar && !mounted) {
-        mounted = true;
-        retryCount = 0;
-        // Sidebar already in DOM; just ensure it's positioned correctly
-        resizeSidebar();
-      } else if (!sidebar && !mounted) {
-        // Sidebar not found; try to inject it
-        // Build sidebar HTML programmatically (no innerHTML for injected UI)
-        var style = document.createElement('style');
-        style.textContent = '*{box-sizing:border-box}' +
-          'html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#111115}' +
-          '#rail{width:64px;position:fixed;left:0;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0;background:#111115;border-right:1px solid #2a2a32;z-index:2147483647}' +
-          '.b-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#1d1d24;color:#d5d7de;border:1px solid #32323c;font-weight:700;font-size:14px;line-height:1;cursor:pointer;user-select:none;transition:background .12s,border-color .12s,color .12s}' +
-          '.b-icon:hover{background:#2a2a34;color:#fff;border-color:#5a5a68}';
-        (document.head || document.documentElement || document.body).appendChild(style);
-        // Build sidebar DOM programmatically
-        var rail = document.createElement('div');
-        rail.id = 'rail';
-        rail.innerHTML = '<div class="b-icon" id="b-logo" title="Home">B</div>' +
-          '<div class="b-icon" id="b-back" title="Back">&#8592;</div>' +
-          '<div class="b-icon" id="b-forward" title="Forward">&#8594;</div>' +
-          '<div class="b-icon" id="b-reload" title="Reload">&#8635;</div>' +
-          '<div class="b-sep"></div>' +
-          '<div id="b-tabs"></div>' +
-          '<div class="b-sep"></div>' +
-          '<div class="b-icon" id="b-newtab" title="New tab">+</div>' +
-          '<div class="b-icon" id="b-settings" title="Menu">&#9776;</div>' +
-          '<input id="b-address" />';
-        // Inject CSS important for CSP compatibility
-        var sheetStyle = document.createElement('style');
-        sheetStyle.textContent = '#rail *{box-sizing:border-box!important}' +
-          '.b-icon{all:initial!important;display:grid!important;place-items:center!important;width:36px!important;height:36px!important;border-radius:10px!important;background:#1d1d24!important;color:#d5d7de!important;border:1px solid #32323c!important;font:700 14px Segoe UI,system-ui,sans-serif!important;cursor:pointer!important}' +
-          '.b-icon:hover{background:#2a2a34!important;color:#fff!important;border-color:#5a5a68!important}';
-        sheetStyle.setAttribute('data-bishnoi-important', 'true');
-        (document.head || document.documentElement || document.body).appendChild(sheetStyle);
-        mounted = true;
-        retryCount = 0;
-        resizeSidebar();
-      }
-    }
-
-    function resizeSidebar() {
+      // Old ensureSidebar/resizeSidebar removed - minimal version handles sidebar
+    // Old resizeSidebar removed - minimal version handles sidebar
       var rail = document.getElementById('rail');
       if (!rail) return;
       var total_h = window.innerHeight || document.documentElement.clientHeight || document.body.clientHeight;
@@ -274,7 +229,7 @@ body.menu-open #drawer{display:block}
         } catch (_) {}
       };
 
-      // yt-navigate-finish event
+      // Old YouTube listeners removed
       var ytNavFinishHandler = function() {
         try {
           if (document.querySelector('#masthead')) { // YouTube page marker
@@ -284,9 +239,7 @@ body.menu-open #drawer{display:block}
           }
         } catch (_) {}
       };
-      var ytNavFinishInterval = setInterval(ytNavFinishHandler, 100);
-
-      // yt-page-data-updated event
+      // Old YouTube intervals removed
       var ytPageDataInterval = setInterval(ytPageDataUpdated, 200);
 
       // MutationObserver for dynamic content changes
@@ -326,7 +279,7 @@ body.menu-open #drawer{display:block}
       });
     }
 
-    addYouTubeListeners();
+    // Old YouTube listeners removed
 
     // Retry timer: keep trying to mount sidebar
     var retryTimer = setInterval(function() {
@@ -336,17 +289,9 @@ body.menu-open #drawer{display:block}
         return;
       }
       // Check if we're on a valid page (not about:blank, data:, etc.)
-      if (document.readyState === 'interactive' || document.readyState === 'complete') {
-        ensureSidebar();
-      }
-    }, 120);
+      // Old retry timer removed
 
-    // Listen for page show events (Page Show API)
-    window.addEventListener('pageshow', function(e) {
-      if e.persisted {
-        setTimeout(ensureSidebar, 100);
-      }
-    });
+    // Old page show listener removed
   })();
 </script>
 </body>
