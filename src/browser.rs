@@ -4,6 +4,7 @@ use crate::{
     extensions,
     library::{remove_entry, render_library},
     model::{Page, Preferences, extension_browsing_url_allowed, web_url},
+    saved::{Saved, Shortcut, valid_shortcuts},
     windows_ui,
 };
 use serde_json::{Value, json};
@@ -40,7 +41,7 @@ type Result<T> = std::result::Result<T, Box<dyn Error>>;
 struct Data {
     prefs: Preferences,
     history: Vec<String>,
-    bookmarks: Vec<String>,
+    saved: Saved,
     downloads: Vec<Download>,
 }
 
@@ -84,6 +85,7 @@ struct Browser {
     extension_profile: WebContext,
     extension_control: Option<WebView>,
     prefs_path: PathBuf,
+    saved_path: PathBuf,
     proxy: EventLoopProxy<Action>,
     window: Window,
 }
@@ -107,8 +109,11 @@ fn start() -> Result<()> {
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => Preferences::default(),
         Err(err) => return Err(err.into()),
     };
+    let saved_path = directory.join("saved.json");
+    let saved = Saved::load(&saved_path)?;
     let data = Rc::new(RefCell::new(Data {
         prefs,
+        saved,
         ..Data::default()
     }));
     let window = WindowBuilder::new()
@@ -122,7 +127,12 @@ fn start() -> Result<()> {
         .with_web_context(&mut profile)
         .with_custom_protocol("bishnoi".into(), |request| {
             if request.uri().to_string() == SIDEBAR_PROTOCOL_URL {
-                internal_response(200, SIDEBAR.as_bytes().into())
+                let mut response = internal_response(200, SIDEBAR.as_bytes().into());
+                response.headers_mut().insert(
+                    "Content-Security-Policy",
+                    "default-src 'none'; img-src http: https:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'".parse().unwrap(),
+                );
+                response
             } else {
                 internal_response(404, b"Page not found.".as_slice().into())
             }
@@ -182,6 +192,7 @@ fn start() -> Result<()> {
         extension_profile: WebContext::new(Some(directory.join("WebView2Extensions"))),
         extension_control: None,
         prefs_path,
+        saved_path,
         proxy,
         window,
     };
@@ -301,6 +312,10 @@ impl Browser {
         windows_ui::install_source_changed(&view, move || {
             let _ = source_changed.send_event(Action::SourceChanged);
         })?;
+        let metadata_changed = self.proxy.clone();
+        windows_ui::install_metadata_changed(&view, move || {
+            let _ = metadata_changed.send_event(Action::SourceChanged);
+        })?;
         let blocker_enabled = self.data.borrow().prefs.ad_blocker;
         let network_blocker = windows_ui::install_network_blocker(
             &view,
@@ -396,6 +411,7 @@ impl Browser {
             .iter()
             .map(|tab| {
                 let url = tab.view.url().ok().unwrap_or_default();
+                let (page_title, favicon) = windows_ui::page_metadata(&tab.view);
                 let (url, title) = if let Some(page) = Page::from_url(&url) {
                     let title = match page {
                         Page::Home => "New Tab",
@@ -406,12 +422,22 @@ impl Browser {
                     };
                     (format!("bishnoi://{}", page.name()), title.to_string())
                 } else {
-                    let title = web_url(&url)
-                        .and_then(|url| url.host_str().map(str::to_string))
-                        .unwrap_or_else(|| "New Tab".into());
+                    let title = if page_title.trim().is_empty() {
+                        web_url(&url)
+                            .and_then(|url| url.host_str().map(str::to_string))
+                            .unwrap_or_else(|| "New Tab".into())
+                    } else {
+                        page_title
+                    };
+
                     (url, title)
                 };
-                json!({"id": tab.id, "url": url, "title": title})
+                // Only load icons from the same origin as the page, without a referrer.
+                let icon = web_url(&url)
+                    .zip(web_url(&favicon))
+                    .filter(|(page, icon)| page.origin() == icon.origin())
+                    .map(|(_, icon)| icon.to_string());
+                json!({"id": tab.id, "url": url, "title": title, "icon": icon})
             })
             .collect();
         self.toolbar.evaluate_script(&format!(
@@ -440,6 +466,18 @@ impl Browser {
         for tab in &self.tabs {
             if tab.view.url().ok().as_deref().and_then(Page::from_url) == Some(page) {
                 let _ = unsafe { windows_ui::core(&tab.view).and_then(|core| core.Reload()) };
+            }
+        }
+    }
+
+    fn sync_shortcuts(&self) {
+        let script = format!(
+            "window.setShortcuts?.({})",
+            json!(self.data.borrow().saved.shortcuts)
+        );
+        for tab in &self.tabs {
+            if tab.view.url().ok().as_deref().and_then(Page::from_url) == Some(Page::Home) {
+                let _ = tab.view.evaluate_script(&script);
             }
         }
     }
@@ -478,6 +516,22 @@ impl Browser {
                     (Some(Page::Home), "navigate") => {
                         self.navigate(msg["url"].as_str().unwrap_or(""))?
                     }
+                    (Some(Page::Home), "set-shortcuts") => {
+                        let shortcuts: Vec<Shortcut> =
+                            serde_json::from_value(msg["shortcuts"].clone())?;
+                        if !valid_shortcuts(&shortcuts) {
+                            return Err(
+                                "Enter a name and a valid HTTP or HTTPS address for each shortcut."
+                                    .into(),
+                            );
+                        }
+                        let mut saved = self.data.borrow().saved.clone();
+                        saved.shortcuts = shortcuts;
+                        saved.save(&self.saved_path)?;
+                        self.data.borrow_mut().saved = saved;
+                        self.sync_shortcuts();
+                    }
+                    (Some(Page::Home), "request-shortcuts") => self.sync_shortcuts(),
                     (Some(Page::Settings), "set-preference") => {
                         if let Err(err) =
                             self.change_preference(msg["key"].as_str().unwrap_or(""), &msg["value"])
@@ -529,13 +583,15 @@ impl Browser {
                             msg["index"].as_u64().and_then(|n| usize::try_from(n).ok()),
                             msg["url"].as_str(),
                         ) {
-                            let mut data = self.data.borrow_mut();
-                            let entries = if page == Page::History {
-                                &mut data.history
+                            if page == Page::History {
+                                remove_entry(&mut self.data.borrow_mut().history, index, url);
                             } else {
-                                &mut data.bookmarks
-                            };
-                            remove_entry(entries, index, url);
+                                let mut saved = self.data.borrow().saved.clone();
+                                if remove_entry(&mut saved.bookmarks, index, url) {
+                                    saved.save(&self.saved_path)?;
+                                    self.data.borrow_mut().saved = saved;
+                                }
+                            }
                         }
                         self.refresh(page);
                     }
@@ -587,6 +643,7 @@ impl Browser {
                         data.history.push(url);
                     }
                 }
+                self.sync_shortcuts();
                 self.sync_sidebar()
             }
             Action::Popup(id, url) if self.tabs[self.active].id == id => {
@@ -737,9 +794,13 @@ impl Browser {
             },
             "bookmark" => {
                 let url = self.view().url()?;
-                if web_url(&url).is_some() && !self.data.borrow().bookmarks.contains(&url) {
-                    self.data.borrow_mut().bookmarks.push(url);
+                if web_url(&url).is_some() && !self.data.borrow().saved.bookmarks.contains(&url) {
+                    let mut saved = self.data.borrow().saved.clone();
+                    saved.bookmarks.push(url);
+                    saved.save(&self.saved_path)?;
+                    self.data.borrow_mut().saved = saved;
                     self.refresh(Page::Bookmarks);
+                    self.status("Bookmark saved.");
                 }
             }
             "clear" => self.clear()?,
@@ -948,6 +1009,6 @@ fn render(page: Page, data: &Data) -> String {
             .replace("{{preferences}}", &json!(data.prefs).to_string()),
         Page::Downloads => render_downloads(theme, &data.downloads),
         Page::History => render_library(theme, true, &data.history),
-        Page::Bookmarks => render_library(theme, false, &data.bookmarks),
+        Page::Bookmarks => render_library(theme, false, &data.saved.bookmarks),
     }
 }

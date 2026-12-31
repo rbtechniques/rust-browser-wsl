@@ -37,6 +37,7 @@ function enter(element) {
 
 test('new tab search accepts Enter and the search button, ignoring blank input', () => {
   const { element, messages } = page('src/home.html');
+  assert.deepEqual(messages.shift(), { action: 'request-shortcuts' });
   const input = element('dash-search');
   input.value = '  café & C++  ';
   enter(input);

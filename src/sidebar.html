@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bishnoi</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#080808;font-family:'Segoe UI',system-ui,sans-serif;color:#f5f5f5}#app{display:flex;width:100%;height:100%;min-width:0}#rail{width:52px;flex:0 0 52px;height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0;background:linear-gradient(145deg,#222,#090909);border-right:1px solid #383838;position:relative;z-index:2}.b-icon{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:rgba(255,255,255,.06);color:#ddd;border:1px solid #444;font-weight:700;font-size:14px;line-height:1;cursor:pointer;user-select:none;box-shadow:inset 0 1px rgba(255,255,255,.07)}.b-icon:hover{background:#333;color:#fff;border-color:#777}.b-icon:focus-visible,.b-tab:focus-visible,#b-menu button:focus-visible,#drawer form button:focus-visible,#drawer input:focus-visible{outline:2px solid #ddd;outline-offset:2px}.b-icon:active{background:#1a1a1a}#b-logo{padding:0;border:0;background:transparent}#b-logo svg{display:block;width:100%;height:100%}#b-logo:hover{filter:brightness(1.25)}.b-sep{width:28px;height:1px;background:#383838;margin:4px 0;flex:0 0 1px}#b-tabs{display:flex;flex-direction:column;gap:8px;align-items:center;width:100%;overflow-y:auto;overflow-x:hidden;padding:2px 0;flex:1 1 auto;min-height:0;scrollbar-width:none}#b-tabs::-webkit-scrollbar{display:none}.b-tab{position:relative;display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:#191919;color:#bbb;border:1px solid #383838;font-family:inherit;font-weight:700;font-size:12px;line-height:1;padding:0;cursor:pointer}.b-tab:hover{border-color:#777;color:#fff}.b-tab.active{background:linear-gradient(#494949,#292929);color:#fff;border-color:#888;box-shadow:0 6px 16px #000,inset 0 1px rgba(255,255,255,.14)}.b-tab-close{position:absolute;top:-5px;right:-5px;width:16px;height:16px;border-radius:50%;background:#303030;color:#fff;font-size:10px;font-weight:600;line-height:15px;text-align:center;display:none;border:1px solid #666}.b-tab:hover .b-tab-close,.b-tab:focus .b-tab-close{display:block}.b-tab-close:hover{background:#555;border-color:#aaa}#drawer{display:none;flex:1 1 auto;min-width:0;height:100%;background:linear-gradient(145deg,#202020,#101010);padding:14px 10px;overflow-y:auto;border-right:1px solid #383838}body.menu-open #drawer{display:block}.drawer-title{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#aaa;padding:2px 8px 10px;font-weight:700}#b-menu button{display:block;width:100%;height:36px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:#f1f1f1;font:14px 'Segoe UI',system-ui,sans-serif;cursor:pointer;text-align:left;margin-bottom:2px}#b-menu button:hover{background:#383838}#drawer form:not([hidden]){display:flex;gap:5px;margin-bottom:8px}#drawer input{min-width:0;width:100%;padding:9px;border:1px solid #555;border-radius:8px;background:#202020;color:inherit;font:inherit}#drawer form button{border:1px solid #555;border-radius:8px;background:#303030;color:inherit;padding:0 12px;cursor:pointer}#status:empty{display:none}
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#080808;font-family:'Segoe UI',system-ui,sans-serif;color:#f5f5f5}#app{display:flex;width:100%;height:100%;min-width:0}#rail{width:52px;flex:0 0 52px;height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0;background:linear-gradient(145deg,#222,#090909);border-right:1px solid #383838;position:relative;z-index:2}.b-icon{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:rgba(255,255,255,.06);color:#ddd;border:1px solid #444;font-weight:700;font-size:14px;line-height:1;cursor:pointer;user-select:none;box-shadow:inset 0 1px rgba(255,255,255,.07)}.b-icon:hover{background:#333;color:#fff;border-color:#777}.b-icon:focus-visible,.b-tab:focus-visible,#b-menu button:focus-visible,#drawer form button:focus-visible,#drawer input:focus-visible{outline:2px solid #ddd;outline-offset:2px}.b-icon:active{background:#1a1a1a}#b-logo{padding:0;border:0;background:transparent}#b-logo svg{display:block;width:100%;height:100%}#b-logo:hover{filter:brightness(1.25)}.b-sep{width:28px;height:1px;background:#383838;margin:4px 0;flex:0 0 1px}#b-tabs{display:flex;flex-direction:column;gap:8px;align-items:center;width:100%;overflow-y:auto;overflow-x:hidden;padding:2px 0;flex:1 1 auto;min-height:0;scrollbar-width:none}#b-tabs::-webkit-scrollbar{display:none}.b-tab{position:relative;display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:#191919;color:#bbb;border:1px solid #383838;font-family:inherit;font-weight:700;font-size:12px;line-height:1;padding:0;cursor:pointer}.b-tab:hover{border-color:#777;color:#fff}.b-tab.active{background:linear-gradient(#494949,#292929);color:#fff;border-color:#888;box-shadow:0 6px 16px #000,inset 0 1px rgba(255,255,255,.14)}.b-tab-close{position:absolute;top:-5px;right:-5px;width:16px;height:16px;border-radius:50%;background:#303030;color:#fff;font-size:10px;font-weight:600;line-height:15px;text-align:center;display:none;border:1px solid #666}.b-tab:hover .b-tab-close,.b-tab:focus .b-tab-close{display:block}.b-tab-close:hover{background:#555;border-color:#aaa}#drawer{display:none;flex:1 1 auto;min-width:0;height:100%;background:linear-gradient(145deg,#202020,#101010);padding:14px 10px;overflow-y:auto;border-right:1px solid #383838}body.menu-open #drawer{display:block}.drawer-title{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#aaa;padding:2px 8px 10px;font-weight:700}#b-menu button{display:block;width:100%;height:36px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:#f1f1f1;font:14px 'Segoe UI',system-ui,sans-serif;cursor:pointer;text-align:left;margin-bottom:2px}#b-menu button:hover{background:#383838}#drawer form:not([hidden]){display:flex;gap:5px;margin-bottom:8px}#drawer input{min-width:0;width:100%;padding:9px;border:1px solid #555;border-radius:8px;background:#202020;color:inherit;font:inherit}#drawer form button{border:1px solid #555;border-radius:8px;background:#303030;color:inherit;padding:0 12px;cursor:pointer}#status:empty{display:none}.menu-group{margin:18px 0 6px;padding:0 10px;color:#aaa;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em}#expanded-tabs{display:flex;flex-direction:column;gap:4px}#expanded-tabs .b-tab{width:100%;height:36px;flex:0 0 36px;display:flex;gap:8px;padding:0 8px;text-align:left}#expanded-tabs .tab-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}#expanded-tabs .b-tab-close{position:static;display:block;flex:0 0 16px} [hidden]{display:none!important}.tab-icon{width:18px;height:18px;object-fit:contain;flex:none}.tab-fallback{width:18px;text-align:center;flex:none}
 </style>
 </head>
 <body>
@@ -32,26 +32,32 @@
     <form id="address-form"><input id="b-address" aria-label="Search or enter an address" placeholder="Search or enter an address" required><button type="submit">Go</button></form>
     <form id="find-form" hidden><input id="find-input" aria-label="Find text" placeholder="Find in page" required><button type="button" id="find-previous" aria-label="Find previous match" title="Previous match">&#8593;</button><button type="submit" aria-label="Find next match" title="Next match">&#8595;</button></form>
     <p id="status" role="status"></p>
+    <div class="menu-group">Open tabs</div>
+    <div id="expanded-tabs"></div>
     <div id="b-menu">
-      <button data-action="settings">Settings</button>
+      <div class="menu-group">Browse</div>
       <button data-action="find">Find in page</button>
+      <button data-action="bookmark">Bookmark this page</button>
+      <button data-action="bookmarks">Bookmarks</button>
+      <button data-action="history">History</button>
+      <button data-action="downloads">Downloads</button>
+      <div class="menu-group">Tabs</div>
       <button data-action="duplicate-tab">Duplicate tab</button>
       <button data-action="reopen-tab">Reopen closed tab</button>
       <button data-action="previous-tab">Previous tab</button>
       <button data-action="next-tab">Next tab</button>
       <button data-action="close-other-tabs">Close other tabs</button>
       <button data-action="close-tabs-right">Close tabs below</button>
-      <button data-action="bookmark">Bookmark this page</button>
-      <button data-action="bookmarks">Bookmarks</button>
-      <button data-action="history">History</button>
-      <button data-action="downloads">Downloads</button>
-      <button data-action="clear" class="danger">Clear browsing data</button>
-      <button data-action="devtools">Developer tools</button>
+      <div class="menu-group">Page</div>
       <button data-action="zoom-in">Zoom in</button>
       <button data-action="zoom-out">Zoom out</button>
       <button data-action="zoom">Reset zoom</button>
       <button data-action="print">Print</button>
       <button data-action="fullscreen">Toggle fullscreen</button>
+      <button data-action="devtools">Developer tools</button>
+      <div class="menu-group">Settings &amp; privacy</div>
+      <button data-action="settings">Settings</button>
+      <button data-action="clear" class="danger">Clear browsing data</button>
     </div>
   </aside>
 </div>
@@ -126,32 +132,47 @@
     }
     list.dataset.activeIndex = String(activeIndex);
     list.dataset.tabsJson = JSON.stringify(tabs);
-    // Use DocumentFragment for efficient batch DOM update
-    var fragment = document.createDocumentFragment();
-    (tabs || []).forEach(function(tab, idx) {
-      var el = document.createElement('button');
-      el.type = 'button';
-      el.className = 'b-tab' + (idx === activeIndex ? ' active' : '');
-      el.setAttribute('aria-pressed', String(idx === activeIndex));
-      el.addEventListener('keydown', function(e) {
-        if (e.key === 'Delete') post('close-tab', {tabId: tab.id});
+    function renderTabs(container, expanded) {
+      var fragment = document.createDocumentFragment();
+      (tabs || []).forEach(function(tab, idx) {
+        var el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'b-tab' + (idx === activeIndex ? ' active' : '');
+        el.setAttribute('aria-pressed', String(idx === activeIndex));
+        var title = tab.title || 'New Tab';
+        el.setAttribute('aria-label', title + ' — ' + (tab.url || 'New Tab'));
+        el.title = title + ' — ' + (tab.url || 'New Tab');
+        el.addEventListener('keydown', function(e) {
+          if (e.key === 'Delete') post('close-tab', {tabId: tab.id});
+        });
+        var label = document.createElement('span');
+        label.className = 'tab-fallback';
+        label.textContent = labelForUrl(tab.url);
+        el.appendChild(label);
+        if (tab.icon) {
+          var icon = document.createElement('img');
+          icon.className = 'tab-icon'; icon.alt = ''; icon.referrerPolicy = 'no-referrer';
+          icon.addEventListener('load', function() { label.hidden = true; });
+          icon.addEventListener('error', function() { icon.remove(); });
+          icon.src = tab.icon; el.appendChild(icon);
+        }
+        if (expanded) {
+          var name = document.createElement('span');
+          name.className = 'tab-title'; name.textContent = title; el.appendChild(name);
+        }
+        var close = document.createElement('span');
+        close.className = 'b-tab-close'; close.textContent = '×'; close.title = 'Close tab';
+        close.setAttribute('aria-hidden', 'true');
+        close.addEventListener('click', function(e) { e.stopPropagation(); post('close-tab', {tabId: tab.id}); });
+        el.appendChild(close);
+        el.addEventListener('click', function() { post('switch-tab', {tabId: tab.id}); });
+        fragment.appendChild(el);
       });
-      el.title = (tab.title || 'New Tab') + ' \u2014 ' + (tab.url || 'bishnoi://new-tab');
-      var label = document.createElement('span');
-      label.textContent = labelForUrl(tab.url);
-      el.appendChild(label);
-      var close = document.createElement('span');
-      close.className = 'b-tab-close';
-      close.textContent = '\u00d7';
-      close.title = 'Close tab';
-      close.addEventListener('click', function(e) { e.stopPropagation(); post('close-tab', {tabId: tab.id}); });
-      el.appendChild(close);
-      el.addEventListener('click', function() { post('switch-tab', {tabId: tab.id}); });
-      fragment.appendChild(el);
-    });
-    // Clear list and append fragment in one operation
-    while (list.firstChild) list.removeChild(list.firstChild);
-    list.appendChild(fragment);
+      while (container.firstChild) container.removeChild(container.firstChild);
+      container.appendChild(fragment);
+    }
+    renderTabs(list, false);
+    renderTabs(byId('expanded-tabs'), true);
   };
   window.setMenuOpen = function(open) {
     menuOpen = !!open;
