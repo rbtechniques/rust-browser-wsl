@@ -9,12 +9,16 @@ function page(path) {
   const elements = new Map();
   const document = {
     activeElement: null,
+    addEventListener() {},
     body: { classList: { toggle() {} } },
     getElementById(id) {
       if (!elements.has(id)) elements.set(id, {
         value: '', events: {},
+        setAttribute() {},
+        querySelectorAll() { return []; },
         addEventListener(name, fn) { this.events[name] = fn; },
         blur() { document.activeElement = null; this.events.blur?.(); },
+        focus() { document.activeElement = this; },
       });
       return elements.get(id);
     },
@@ -69,5 +73,34 @@ test('address bar navigates and follows the active tab without overwriting edits
   assert.equal(input.value, '');
   input.value = '   ';
   element('go').events.click();
+  assert.equal(messages.length, 0);
+});
+
+
+test('clear address keeps focus and Escape restores the current page', () => {
+  const { document, window, element, messages } = page('src/toolbar.html');
+  messages.shift();
+  const input = element('address');
+  window.updateAddress({ id: 1, url: 'https://example.com/' });
+  element('clear').events.click();
+  assert.equal(input.value, '');
+  assert.equal(document.activeElement, input);
+  assert.equal(messages.length, 0);
+  input.events.keydown({ key: 'Escape' });
+  assert.equal(input.value, 'https://example.com/');
+});
+
+
+test('find controls send the query and requested direction', () => {
+  const { element, messages } = page('src/sidebar.html');
+  messages.shift();
+  const input = element('find-input');
+  input.value = 'example';
+  element('find-form').events.submit({ preventDefault() {} });
+  assert.deepEqual(messages.pop(), { action: 'find', query: 'example', backward: false });
+  element('find-previous').events.click();
+  assert.deepEqual(messages.pop(), { action: 'find', query: 'example', backward: true });
+  input.value = '  ';
+  element('find-previous').events.click();
   assert.equal(messages.length, 0);
 });

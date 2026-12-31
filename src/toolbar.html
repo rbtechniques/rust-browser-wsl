@@ -8,10 +8,12 @@
 :root{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:#15151b;color:#f5f6f8;font:14px 'Segoe UI',system-ui,sans-serif}
-#address-bar{height:56px;display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #2a2a32}
-input{min-width:0;flex:1;height:40px;padding:0 14px;border:1px solid #454552;border-radius:10px;background:#24242c;color:inherit;font:inherit;outline:none}
+#address-bar{height:46px;display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid #2a2a32}
+input{min-width:0;flex:1;height:34px;padding:0 12px;border:1px solid #454552;border-radius:10px;background:#24242c;color:inherit;font:inherit;outline:none}
 input:focus{border-color:#fb542b}
-button{height:40px;padding:0 15px;border:0;border-radius:10px;background:#fb542b;color:#fff;font:600 14px 'Segoe UI',system-ui,sans-serif;cursor:pointer}
+button{height:34px;padding:0 12px;border:0;border-radius:10px;background:#fb542b;color:#fff;font:600 14px 'Segoe UI',system-ui,sans-serif;cursor:pointer}
+#clear{background:#303039;padding:0 10px}
+body.light #clear{background:#dedee6;color:#24242b}
 button:focus-visible{outline:2px solid #ff805f;outline-offset:2px}
 body.light{color-scheme:light;background:#f4f4f8;color:#24242b}
 .light #address-bar{border-color:#dedee6}
@@ -22,6 +24,7 @@ body.light{color-scheme:light;background:#f4f4f8;color:#24242b}
 <body>
 <div id="address-bar" role="search">
   <input id="address" type="text" aria-label="Search or enter an address" placeholder="Search or enter an address">
+  <button id="clear" type="button" aria-label="Clear address" title="Clear address">&#215;</button>
   <button id="go" type="button">Go</button>
 </div>
 <script>
@@ -39,6 +42,10 @@ body.light{color-scheme:light;background:#f4f4f8;color:#24242b}
     post('navigate', {url: value});
   }
   document.getElementById('go').addEventListener('click', navigate);
+  document.getElementById('clear').addEventListener('click', function() {
+    input.value = '';
+    input.focus();
+  });
   input.addEventListener('keydown', function(event) {
     if (event.key === 'Enter') { event.preventDefault(); navigate(); }
     if (event.key === 'Escape') { input.value = currentUrl; input.blur(); }
