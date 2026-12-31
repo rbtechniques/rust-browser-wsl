@@ -11,7 +11,13 @@ Tiny Rust web browser. Fast? We try. Private? Tracker blocker helps.
 ## Desktop requirements
 
 - Windows
-- Rust toolchain
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:72a20e5762bf2ae11ad9e003a2c7409171afe3d300bb21e56b0aa9811427d533 -->
+
+- Rust toolchain and Windows SDK resource compiler (`rc.exe`) for MSVC, or MinGW `windres` for GNU builds
+
+<!-- /coderabbit-ai-generated:v1 -->
 - WebView2 Runtime
 
 ## Android

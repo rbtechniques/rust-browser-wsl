@@ -21,13 +21,15 @@ use std::{
 use tao::{
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy},
-    window::{Fullscreen, Window, WindowBuilder},
+    window::{Fullscreen, Icon, Window, WindowBuilder},
 };
 use wry::{
     PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows,
     dpi::{PhysicalPosition, PhysicalSize},
 };
 
+const LOGO: &[u8] = include_bytes!("../assets/brand/logo.png");
+const LOGO_PROTOCOL_URL: &str = "bishnoi://ui.invalid/logo.png";
 const SIDEBAR: &str = include_str!("sidebar.html");
 const TOOLBAR: &str = include_str!("toolbar.html");
 const TOOLBAR_URL: &str = "http://bishnoi.ui.invalid/toolbar";
@@ -124,6 +126,11 @@ fn start() -> Result<()> {
     }));
     let window = WindowBuilder::new()
         .with_title("Bishnoi Browser")
+        .with_window_icon(Some(Icon::from_rgba(
+            include_bytes!("../assets/brand/window-icon.rgba").to_vec(),
+            64,
+            64,
+        )?))
         .with_inner_size(tao::dpi::LogicalSize::new(1280.0, 800.0))
         .with_min_inner_size(tao::dpi::LogicalSize::new(400.0, 330.0))
         .build(&event_loop)?;
@@ -132,7 +139,9 @@ fn start() -> Result<()> {
     let sidebar = WebViewBuilder::new_as_child(&window)
         .with_web_context(&mut profile)
         .with_custom_protocol("bishnoi".into(), |request| {
-            if request.uri().to_string() == SIDEBAR_PROTOCOL_URL {
+            if request.uri().to_string() == LOGO_PROTOCOL_URL {
+                logo_response()
+            } else if request.uri().to_string() == SIDEBAR_PROTOCOL_URL {
                 let mut response = internal_response(200, SIDEBAR.as_bytes().into());
                 response.headers_mut().insert(
                     "Content-Security-Policy",
@@ -185,7 +194,9 @@ fn start() -> Result<()> {
     let menu_view = WebViewBuilder::new_as_child(&window)
         .with_web_context(&mut profile)
         .with_custom_protocol("bishnoi".into(), move |request| {
-            if request.uri().to_string() == MENU_PROTOCOL_URL {
+            if request.uri().to_string() == LOGO_PROTOCOL_URL {
+                logo_response()
+            } else if request.uri().to_string() == MENU_PROTOCOL_URL {
                 let mut response = internal_response(200, Cow::Owned(menu_html.as_bytes().to_vec()));
                 response.headers_mut().insert(
                     "Content-Security-Policy",
@@ -324,6 +335,7 @@ impl Browser {
             builder
                 .with_custom_protocol("bishnoi".into(), move |request| {
                     let uri = request.uri().to_string();
+                    if uri == LOGO_PROTOCOL_URL { return logo_response(); }
                     match Page::from_protocol_uri(&uri) {
                         Some(page) => {
                             let mut response = internal_response(
@@ -1181,6 +1193,15 @@ impl Browser {
         }
         Ok(())
     }
+}
+
+fn logo_response() -> wry::http::Response<Cow<'static, [u8]>> {
+    wry::http::Response::builder()
+        .status(200)
+        .header("Content-Type", "image/png")
+        .header("Cache-Control", "no-store")
+        .body(Cow::Borrowed(LOGO))
+        .unwrap()
 }
 
 fn internal_response(
