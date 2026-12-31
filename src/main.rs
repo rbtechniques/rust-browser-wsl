@@ -9,6 +9,8 @@ mod extensions;
 #[cfg(any(windows, test))]
 mod keyboard;
 #[cfg(any(windows, test))]
+mod layout;
+#[cfg(any(windows, test))]
 mod library;
 #[cfg(any(windows, test))]
 mod model;

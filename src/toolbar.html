@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Address bar</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101017;color:#f0eef8;font:14px 'Segoe UI',system-ui,sans-serif}#address-bar{height:46px;display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.07)}input{min-width:0;flex:1;height:34px;padding:0 13px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:#1b1a25;color:inherit;font:inherit;outline:none}input::placeholder{color:#9693a4}input:focus{border-color:#a99be7;box-shadow:0 0 0 2px rgba(169,155,231,.12)}button{height:34px;padding:0 13px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:#24232f;color:#e9e7f1;font:600 12px 'Segoe UI',system-ui,sans-serif;cursor:pointer}button:hover{background:#343240}#clear{padding:0 11px;font-size:17px;color:#c6c3d2}button:focus-visible{outline:2px solid #c1b5ff;outline-offset:2px}#address-bar{overflow-x:auto;scrollbar-width:none}#address-bar::-webkit-scrollbar{display:none}#address{min-width:96px}.nav-button{width:32px;min-width:32px;padding:0;display:grid;place-items:center;background:transparent;border-color:transparent}.nav-button svg{width:18px;height:18px;display:block}.nav-button:hover{background:#292735}#go,#clear{flex:none}@media(max-width:300px){#go,#clear{display:none}#address-bar{gap:2px;padding:6px 4px}.nav-button{width:clamp(18px,8vw,32px);min-width:clamp(18px,8vw,32px)}.nav-button svg{width:16px;height:16px}#address{min-width:0;padding:0 6px}}
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101017;color:#f0eef8;font:14px 'Segoe UI',system-ui,sans-serif}#address-bar{height:46px;display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.07)}input{min-width:0;flex:1;height:34px;padding:0 13px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:#1b1a25;color:inherit;font:inherit;outline:none}input::placeholder{color:#9693a4}input:focus{border-color:#a99be7;box-shadow:0 0 0 2px rgba(169,155,231,.12)}button{height:34px;padding:0 13px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:#24232f;color:#e9e7f1;font:600 12px 'Segoe UI',system-ui,sans-serif;cursor:pointer}button:hover{background:#343240}#clear{padding:0 11px;font-size:17px;color:#c6c3d2}button:focus-visible{outline:2px solid #c1b5ff;outline-offset:2px}#address-bar{overflow-x:auto;scrollbar-width:none}#address-bar::-webkit-scrollbar{display:none}#address{min-width:96px}.nav-button{width:32px;min-width:32px;padding:0;display:grid;place-items:center;background:transparent;border-color:transparent}.nav-button svg{width:18px;height:18px;display:block}.nav-button:hover{background:#292735}#go,#clear{flex:none}@media(max-width:420px){#go,#clear{display:none}}@media(max-width:300px){#address-bar{gap:2px;padding:6px 4px}.nav-button{width:clamp(18px,8vw,32px);min-width:clamp(18px,8vw,32px)}.nav-button svg{width:16px;height:16px}#address{min-width:0;padding:0 6px}}
 </style>
 </head>
 <body>
@@ -17,10 +17,12 @@
   <input id="address" type="text" aria-label="Search or enter an address" placeholder="Search or enter an address">
   <button id="clear" type="button" aria-label="Clear address" title="Clear address">&#215;</button>
   <button id="go" type="button">Go</button>
+  <button class="nav-button" id="menu-toggle" type="button" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false" title="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 </div>
 <script>
 (function() {
   var input = document.getElementById('address');
+  var menuOpen = false;
   var currentId = null;
   var currentUrl = '';
   function post(action, payload) {
@@ -29,11 +31,15 @@
   function navigate() {
     var value = input.value.trim();
     if (!value) return;
+    if (menuOpen) post('set-menu', {open:false});
     input.blur();
     post('navigate', {url: value});
   }
+  window.setMenuOpen = function(open) { menuOpen = !!open; document.getElementById('menu-toggle').setAttribute('aria-expanded', String(menuOpen)); };
+  document.getElementById('menu-toggle').addEventListener('click', function() { post('set-menu', {open:!menuOpen}); });
+  input.addEventListener('mousedown', function() { if (menuOpen) post('set-menu', {open:false}); });
   ['back', 'forward', 'reload', 'home'].forEach(function(action) {
-    document.getElementById(action).addEventListener('click', function() { post(action); });
+    document.getElementById(action).addEventListener('click', function() { if (menuOpen) post('set-menu', {open:false}); post(action); });
   });
   document.getElementById('go').addEventListener('click', navigate);
   document.getElementById('clear').addEventListener('click', function() {

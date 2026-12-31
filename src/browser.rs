@@ -3,6 +3,7 @@ use crate::{
     downloads::{Download, render_downloads},
     extensions,
     keyboard::ShortcutKey,
+    layout,
     library::{remove_entry, render_library},
     model::{Page, Preferences, extension_browsing_url_allowed, toolbar_action_allowed, web_url},
     saved::{Saved, Shortcut},
@@ -33,9 +34,8 @@ const TOOLBAR_URL: &str = "http://bishnoi.ui.invalid/toolbar";
 const TOOLBAR_PROTOCOL_URL: &str = "bishnoi://ui.invalid/toolbar";
 const SIDEBAR_URL: &str = "http://bishnoi.ui.invalid/sidebar";
 const SIDEBAR_PROTOCOL_URL: &str = "bishnoi://ui.invalid/sidebar";
-const RAIL: f64 = 52.0;
-const MENU: f64 = 280.0;
-const TOOLBAR_HEIGHT: f64 = 46.0;
+const MENU_URL: &str = "http://bishnoi.ui.invalid/menu";
+const MENU_PROTOCOL_URL: &str = "bishnoi://ui.invalid/menu";
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
 #[derive(Default)]
@@ -57,7 +57,9 @@ struct Tab {
 
 enum Action {
     Sidebar(Value),
+    Menu(Value),
     Keyboard(Option<u64>, ShortcutKey),
+    DismissMenu,
     Content(u64, String, Value),
     Loaded(u64),
     SourceChanged,
@@ -72,6 +74,8 @@ enum Action {
 struct Browser {
     sidebar: WebView,
     toolbar: WebView,
+    menu_view: WebView,
+    menu_open: Rc<Cell<bool>>,
     adblock_engine: Rc<adblock::Engine>,
     tabs: Vec<Tab>,
     active: usize,
@@ -140,7 +144,7 @@ fn start() -> Result<()> {
             }
         })
         .with_url(SIDEBAR_PROTOCOL_URL)
-        .with_bounds(bounds(&window, false).0)
+        .with_bounds(bounds(&window).0)
         .with_navigation_handler(|url| url == SIDEBAR_URL)
         .with_new_window_req_handler(|_| false)
         .with_ipc_handler(move |request| {
@@ -163,7 +167,7 @@ fn start() -> Result<()> {
             }
         })
         .with_url(TOOLBAR_PROTOCOL_URL)
-        .with_bounds(bounds(&window, false).1)
+        .with_bounds(bounds(&window).1)
         .with_navigation_handler(|url| url == TOOLBAR_URL)
         .with_new_window_req_handler(|_| false)
         .with_ipc_handler(move |request| {
@@ -176,7 +180,44 @@ fn start() -> Result<()> {
         })
         .build()?;
 
-    for view in [&sidebar, &toolbar] {
+    let menu_html = SIDEBAR.replace("<body>", "<body class=\"menu-mode\">");
+    let menu_proxy = proxy.clone();
+    let menu_view = WebViewBuilder::new_as_child(&window)
+        .with_web_context(&mut profile)
+        .with_custom_protocol("bishnoi".into(), move |request| {
+            if request.uri().to_string() == MENU_PROTOCOL_URL {
+                let mut response = internal_response(200, Cow::Owned(menu_html.as_bytes().to_vec()));
+                response.headers_mut().insert(
+                    "Content-Security-Policy",
+                    "default-src 'none'; img-src http: https:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'".parse().unwrap(),
+                );
+                response
+            } else {
+                internal_response(404, b"Page not found.".as_slice().into())
+            }
+        })
+        .with_url(MENU_PROTOCOL_URL)
+        .with_visible(false)
+        .with_focused(false)
+        .with_bounds(bounds(&window).3)
+        .with_navigation_handler(|url| url == MENU_URL)
+        .with_new_window_req_handler(|_| false)
+        .with_ipc_handler(move |request| {
+            if request.uri().to_string() == MENU_URL && let Ok(value) = serde_json::from_str(request.body()) {
+                let _ = menu_proxy.send_event(Action::Menu(value));
+            }
+        })
+        .build()?;
+    let menu_open = Rc::new(Cell::new(false));
+    let dismiss_flag = menu_open.clone();
+    let dismiss_proxy = proxy.clone();
+    windows_ui::on_focus(&sidebar, move || {
+        if dismiss_flag.get() {
+            let _ = dismiss_proxy.send_event(Action::DismissMenu);
+        }
+    })?;
+
+    for view in [&sidebar, &toolbar, &menu_view] {
         let keyboard = proxy.clone();
         windows_ui::install_keyboard_shortcuts(view, move |command| {
             let _ = keyboard.send_event(Action::Keyboard(None, command));
@@ -186,6 +227,8 @@ fn start() -> Result<()> {
     let mut browser = Browser {
         sidebar,
         toolbar,
+        menu_view,
+        menu_open,
         adblock_engine: Rc::new(adblock::engine()),
         tabs: Vec::new(),
         active: 0,
@@ -271,7 +314,7 @@ impl Browser {
             .with_browser_extensions_enabled(extension_mode)
             .with_visible(false)
             .with_focused(false)
-            .with_bounds(bounds(&self.window, self.menu).2)
+            .with_bounds(bounds(&self.window).2)
             .with_devtools(true)
             .with_initialization_script(include_str!("loading_bar.js"));
         let builder = if extension_mode {
@@ -326,6 +369,13 @@ impl Browser {
                 let _ = download.send_event(Action::Download(url, path, success));
             })
             .build()?;
+        let dismiss_flag = self.menu_open.clone();
+        let dismiss_proxy = self.proxy.clone();
+        windows_ui::on_focus(&view, move || {
+            if dismiss_flag.get() {
+                let _ = dismiss_proxy.send_event(Action::DismissMenu);
+            }
+        })?;
         let keyboard = self.proxy.clone();
         windows_ui::install_keyboard_shortcuts(&view, move |command| {
             let _ = keyboard.send_event(Action::Keyboard(Some(id), command));
@@ -411,20 +461,39 @@ impl Browser {
     }
 
     fn layout(&self) {
-        let (rail, toolbar, content) = bounds(&self.window, self.menu);
+        let (rail, toolbar, content, menu) = bounds(&self.window);
         let _ = self.sidebar.set_bounds(rail);
         let _ = self.toolbar.set_bounds(toolbar);
+        let _ = self.menu_view.set_bounds(menu);
         if let Some(tab) = self.tabs.get(self.active) {
             let _ = tab.view.set_bounds(content);
         }
     }
 
-    fn set_menu(&mut self, open: bool) {
+    fn set_menu(&mut self, open: bool) -> Result<()> {
+        if self.menu == open {
+            return Ok(());
+        }
+        self.menu_view.set_visible(open)?;
+        if open {
+            if let Err(err) = windows_ui::bring_to_front(&self.menu_view) {
+                let _ = self.menu_view.set_visible(false);
+                return Err(err.into());
+            }
+            if let Err(err) = self.menu_view.focus() {
+                let _ = self.menu_view.set_visible(false);
+                return Err(err.into());
+            }
+        }
         self.menu = open;
-        self.layout();
+        self.menu_open.set(open);
         let _ = self
-            .sidebar
+            .menu_view
             .evaluate_script(&format!("window.setMenuOpen?.({open})"));
+        let _ = self
+            .toolbar
+            .evaluate_script(&format!("window.setMenuOpen?.({open})"));
+        Ok(())
     }
 
     fn sync_sidebar(&self) -> Result<()> {
@@ -459,18 +528,16 @@ impl Browser {
                     .zip(web_url(&favicon))
                     .filter(|(page, icon)| page.origin() == icon.origin())
                     .map(|(_, icon)| icon.to_string());
-                json!({"id": tab.id, "url": url, "title": title, "icon": icon})
+                json!({"id": tab.id, "url": url, "title": title, "icon": icon, "zoom": tab.zoom})
             })
             .collect();
         self.toolbar.evaluate_script(&format!(
             "window.updateAddress?.({})",
             json!(tabs.get(self.active))
         ))?;
-        self.sidebar.evaluate_script(&format!(
-            "window.updateTabs?.({},{})",
-            json!(tabs),
-            self.active
-        ))?;
+        let script = format!("window.updateTabs?.({},{})", json!(tabs), self.active);
+        self.sidebar.evaluate_script(&script)?;
+        self.menu_view.evaluate_script(&script)?;
         Ok(())
     }
 
@@ -479,8 +546,11 @@ impl Browser {
         if self.view().url().ok().as_deref().and_then(Page::from_url) == Some(Page::Settings) {
             let _ = self.view().evaluate_script(&script);
         } else {
-            self.set_menu(true);
-            let _ = self.sidebar.evaluate_script(&script);
+            if let Err(err) = self.set_menu(true) {
+                eprintln!("Could not open menu: {err}; {message}");
+            } else {
+                let _ = self.menu_view.evaluate_script(&script);
+            }
         }
     }
 
@@ -538,6 +608,27 @@ impl Browser {
     fn handle(&mut self, action: Action) -> Result<()> {
         match action {
             Action::Sidebar(value) => self.sidebar_action(value),
+            Action::Menu(value) => {
+                let closing =
+                    value["action"] == "set-menu" && value["open"].as_bool() == Some(false);
+                let requesting_tabs = value["action"] == "request-tabs";
+                self.sidebar_action(value)?;
+                if requesting_tabs {
+                    let _ = self
+                        .menu_view
+                        .evaluate_script(&format!("window.setMenuOpen?.({})", self.menu));
+                }
+                if closing {
+                    self.view().focus()?;
+                }
+                Ok(())
+            }
+            Action::DismissMenu => {
+                if self.menu {
+                    self.set_menu(false)?;
+                }
+                Ok(())
+            }
             Action::Keyboard(source, command)
                 if source.is_none()
                     || self
@@ -581,7 +672,7 @@ impl Browser {
                 let action = msg["action"].as_str().unwrap_or("");
                 if action == "content-click" {
                     if self.menu {
-                        self.set_menu(false);
+                        self.set_menu(false)?;
                     }
                     return Ok(());
                 }
@@ -794,7 +885,7 @@ impl Browser {
     }
 
     fn focus_address(&mut self) -> Result<()> {
-        self.set_menu(false);
+        self.set_menu(false)?;
         self.toolbar.focus()?;
         self.toolbar.evaluate_script("window.focusAddress?.()")?;
         Ok(())
@@ -810,9 +901,9 @@ impl Browser {
             }
             CloseTab => self.close_tab(self.active)?,
             Find => {
-                self.set_menu(true);
-                self.sidebar.focus()?;
-                self.sidebar.evaluate_script("window.openFind?.()")?;
+                self.set_menu(true)?;
+                self.menu_view.focus()?;
+                self.menu_view.evaluate_script("window.openFind?.()")?;
             }
             _ => {
                 let action = match command {
@@ -836,7 +927,7 @@ impl Browser {
     fn sidebar_action(&mut self, msg: Value) -> Result<()> {
         match msg["action"].as_str().unwrap_or("") {
             "request-tabs" => self.sync_sidebar()?,
-            "set-menu" => self.set_menu(msg["open"].as_bool().unwrap_or(false)),
+            "set-menu" => self.set_menu(msg["open"].as_bool().unwrap_or(false))?,
             "navigate" => self.navigate(msg["url"].as_str().unwrap_or(""))?,
             "new-tab" => self.open_tab(&Page::Home.url())?,
             "duplicate-tab" => {
@@ -963,6 +1054,7 @@ impl Browser {
                 };
                 tab.view.zoom(zoom)?;
                 tab.zoom = zoom;
+                self.sync_sidebar()?;
             }
             "print" => self.view().print()?,
             "find" => {
@@ -1104,33 +1196,18 @@ fn internal_response(
         .unwrap()
 }
 
-fn bounds(window: &Window, menu: bool) -> (Rect, Rect, Rect) {
+fn bounds(window: &Window) -> (Rect, Rect, Rect, Rect) {
     let size = window.inner_size();
-    let width = if menu { MENU } else { RAIL };
-    let width = ((width * window.scale_factor()).round() as u32)
-        .min(size.width.saturating_sub(1))
-        .max(1);
-    let height = size.height.max(1);
-    let toolbar_height = ((TOOLBAR_HEIGHT * window.scale_factor()).round() as u32)
-        .min(height.saturating_sub(1))
-        .max(1);
+    let layout = layout::layout(size.width, size.height, window.scale_factor());
+    let rect = |bounds: layout::BoxRect| Rect {
+        position: PhysicalPosition::new(bounds.x as i32, bounds.y as i32).into(),
+        size: PhysicalSize::new(bounds.width, bounds.height).into(),
+    };
     (
-        Rect {
-            position: PhysicalPosition::new(0, 0).into(),
-            size: PhysicalSize::new(width, height).into(),
-        },
-        Rect {
-            position: PhysicalPosition::new(width as i32, 0).into(),
-            size: PhysicalSize::new(size.width.saturating_sub(width).max(1), toolbar_height).into(),
-        },
-        Rect {
-            position: PhysicalPosition::new(width as i32, toolbar_height as i32).into(),
-            size: PhysicalSize::new(
-                size.width.saturating_sub(width).max(1),
-                height.saturating_sub(toolbar_height).max(1),
-            )
-            .into(),
-        },
+        rect(layout.rail),
+        rect(layout.toolbar),
+        rect(layout.content),
+        rect(layout.menu),
     )
 }
 

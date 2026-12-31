@@ -13,17 +13,18 @@ use std::{
 use webview2_com::{
     AcceleratorKeyPressedEventHandler, AddScriptToExecuteOnDocumentCreatedCompletedHandler,
     ClearBrowsingDataCompletedHandler, DocumentTitleChangedEventHandler,
-    FaviconChangedEventHandler, Microsoft::Web::WebView2::Win32::*, NavigationStartingEventHandler,
-    NewWindowRequestedEventHandler, SourceChangedEventHandler, WebResourceRequestedEventHandler,
-    take_pwstr,
+    FaviconChangedEventHandler, FocusChangedEventHandler, Microsoft::Web::WebView2::Win32::*,
+    NavigationStartingEventHandler, NewWindowRequestedEventHandler, SourceChangedEventHandler,
+    WebResourceRequestedEventHandler, take_pwstr,
 };
 use windows::{
     Win32::{
-        Foundation::BOOL,
+        Foundation::{BOOL, HWND},
         System::{Com::IStream, WinRT::EventRegistrationToken},
         UI::Input::KeyboardAndMouse::{
             GetKeyState, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
         },
+        UI::WindowsAndMessaging::{HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos},
     },
     core::{HSTRING, Interface, PWSTR, w},
 };
@@ -72,6 +73,35 @@ pub fn install_keyboard_shortcuts(
                         dispatch(command);
                     }
                 }
+                Ok(())
+            })),
+            &mut token,
+        )
+    }
+}
+
+pub fn bring_to_front(view: &WebView) -> windows::core::Result<()> {
+    let mut hwnd = HWND::default();
+    unsafe {
+        view.controller().ParentWindow(&mut hwnd)?;
+        SetWindowPos(
+            hwnd,
+            HWND_TOP,
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+        )
+    }
+}
+
+pub fn on_focus(view: &WebView, callback: impl Fn() + 'static) -> windows::core::Result<()> {
+    let mut token = EventRegistrationToken::default();
+    unsafe {
+        view.controller().add_GotFocus(
+            &FocusChangedEventHandler::create(Box::new(move |_, _| {
+                callback();
                 Ok(())
             })),
             &mut token,
