@@ -31,6 +31,15 @@ body.light{color-scheme:light;background:#f4f4f8;color:#24242b}
   <div class="section row"><div class="label"><strong>Privacy</strong><small>Clear browsing history, cookies, and cached data. Bookmarks are kept.</small></div><button class="badge" id="clear">Clear browsing data</button></div>
   <div class="section row"><label class="label" for="dark_mode"><strong>Dark mode</strong><small>Use the dark theme for Bishnoi pages and the sidebar.</small></label><input id="dark_mode" type="checkbox"></div>
   <div class="section row"><div class="label"><strong>Default browser</strong><small>Choose Bishnoi in Windows Default apps.</small></div><button class="badge" id="default-browser">Open Windows Settings</button></div>
+  <div class="section">
+    <div class="label"><strong>YouTube extensions</strong>
+      <small>Install an unpacked extension folder containing manifest.json. Extensions may read and change pages in these tabs. Use extensions you trust. Extension tabs use separate sign-ins. Store installs and extension toolbar popups are not supported.</small>
+    </div>
+    <p><label for="extension-path">Extension folder</label></p>
+    <div class="row"><input class="badge" id="extension-path" type="text" placeholder="C:\Extensions\my-extension" style="flex:1;min-width:0"><button class="badge" id="extension-add">Install</button></div>
+    <ul id="extensions-list"></ul>
+    <button class="badge" id="extension-youtube">Open YouTube with extensions</button>
+  </div>
   <p id="status" role="status"></p>
 </div>
 <script>
@@ -58,6 +67,37 @@ body.light{color-scheme:light;background:#f4f4f8;color:#24242b}
     if (confirm('Clear browsing history, cookies, and cached data?')) post('clear');
   });
   document.getElementById('default-browser').addEventListener('click', function() { post('default-browser'); });
+  window.setExtensions = function(extensions) {
+    var list = document.getElementById('extensions-list');
+    list.replaceChildren();
+    extensions.forEach(function(extension) {
+      var li = document.createElement('li');
+      var title = document.createElement('span');
+      title.textContent = extension.name + ' ';
+      var toggle = document.createElement('button');
+      toggle.className = 'badge';
+      toggle.textContent = extension.enabled ? 'Disable' : 'Enable';
+      toggle.addEventListener('click', function() {
+        post('extensions-change', {id: extension.id, enabled: !extension.enabled});
+      });
+      var remove = document.createElement('button');
+      remove.className = 'badge';
+      remove.textContent = 'Remove';
+      remove.addEventListener('click', function() {
+        if (confirm('Remove ' + extension.name + '?')) post('extensions-change', {id: extension.id, remove: true});
+      });
+      li.append(title, toggle, remove);
+      list.appendChild(li);
+    });
+    if (!extensions.length) list.textContent = 'No extensions installed.';
+  };
+  document.getElementById('extension-add').addEventListener('click', function() {
+    post('extensions-add', {path: document.getElementById('extension-path').value});
+  });
+  document.getElementById('extension-youtube').addEventListener('click', function() {
+    post('extensions-youtube');
+  });
+  post('extensions-list');
   window.setPreferences({{preferences}});
 })();
 </script>

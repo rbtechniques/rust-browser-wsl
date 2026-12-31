@@ -4,6 +4,8 @@ mod adblock;
 mod browser;
 #[cfg(any(windows, test))]
 mod downloads;
+#[cfg(windows)]
+mod extensions;
 #[cfg(any(windows, test))]
 mod model;
 #[cfg(windows)]

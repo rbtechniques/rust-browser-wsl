@@ -25,14 +25,27 @@ cargo run
 - Enter an address or search from the new tab page or the sidebar menu.
 - Use the sidebar to open, switch, and close tabs. Each tab keeps its own page and Back/Forward history. Press Delete on a focused tab to close it.
 - Open the menu for Settings, History, Bookmarks, Downloads, and page commands.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:66963f17248f88bb8d0eb4ed0970406fd17514486ff47ebe31c33b0d29693471 -->
+
 - In Settings, choose a search engine, switch between the dashboard and the search-only new tab page, or change the theme for Bishnoi pages.
+- In Settings, install unpacked extensions from a local folder and open YouTube with extensions. These tabs use a separate profile and sign-in. WebView2 does not support store installation or extension toolbar popups; leave the unpacked folder in place after installation.
+
+<!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:5a07a64dde136c413bdf48deef2562dc2ee5d4120b5b73b8153f43a86eb8eb28 -->
 
-- The ad blocker uses Brave's adblock-rust engine with bundled EasyList, EasyPrivacy, Brave first-party, Brave-specific, and Brave unbreak filters. Strict rules can break sites; turn the blocker off in Settings if needed. Network changes apply immediately and cosmetic changes apply on the next page load. You can clear history, cookies, and cached data from Settings or the sidebar menu.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:04285b6a8a49868c472c4d94080afbc97784ef6da9ea96b885f2622f2f1f3c7f -->
+
+- The ad blocker uses Brave's adblock-rust engine with bundled EasyList, EasyPrivacy, Brave first-party, Brave-specific, and Brave unbreak filters. Strict rules can break sites; turn the blocker off in Settings if needed. Network and navigation changes apply immediately. YouTube player filtering and cosmetic hiding apply on the next page load. You can clear history, cookies, and cached data from Settings or the sidebar menu.
 - Filter lists are snapshots bundled with the application and need updating with new releases. EasyList and EasyPrivacy are by the EasyList authors (https://easylist.to/) and licensed under CC BY-SA 3.0 or later; Brave lists are MPL 2.0. License texts and source versions are in `filters/`.
-- WebView2 does not expose all the context and integrations used by Brave Shields. Filter-list cosmetic rules, scriptlets, and replacement resources are not implemented; the browser retains its basic cosmetic hiding. On older WebView2 runtimes, request interception has more limited frame and worker coverage.
+- WebView2 does not expose all the context and integrations used by Brave Shields. Bishnoi filters ad fields from YouTube player data and uses the bundled rules to block known advertising redirects. Strict mode also blocks popups without a user gesture. Filter-list scriptlets, cosmetic rules, and replacement resources are not implemented. On older WebView2 runtimes, request interception has more limited frame and worker coverage.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 - To set Bishnoi as the default browser, keep the executable in a stable location, then use **Settings → Open Windows Settings** and select Bishnoi for HTTP and HTTPS.
