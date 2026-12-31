@@ -4,7 +4,7 @@ use crate::{
     extensions,
     keyboard::ShortcutKey,
     library::{remove_entry, render_library},
-    model::{Page, Preferences, extension_browsing_url_allowed, web_url},
+    model::{Page, Preferences, extension_browsing_url_allowed, toolbar_action_allowed, web_url},
     saved::{Saved, Shortcut},
     tab_order, windows_ui,
 };
@@ -169,7 +169,7 @@ fn start() -> Result<()> {
         .with_ipc_handler(move |request| {
             if request.uri().to_string() == TOOLBAR_URL
                 && let Ok(value) = serde_json::from_str::<Value>(request.body())
-                && matches!(value["action"].as_str(), Some("navigate" | "request-tabs"))
+                && value["action"].as_str().is_some_and(toolbar_action_allowed)
             {
                 let _ = toolbar_proxy.send_event(Action::Sidebar(value));
             }
