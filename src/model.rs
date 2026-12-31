@@ -2,6 +2,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use url::Url;
 
+// The extension profile has no internal protocol handler or privileged IPC.
+pub fn extension_browsing_url_allowed(input: &str) -> bool {
+    input == "about:blank"
+        || web_url(input).is_some_and(|url| url.host_str() != Some(INTERNAL_HOST))
+}
+
 const INTERNAL_HOST: &str = "bishnoi.ui.invalid";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -135,6 +141,24 @@ pub fn web_url(input: &str) -> Option<Url> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn extension_profile_only_loads_external_web_pages() {
+        assert!(extension_browsing_url_allowed(
+            "https://www.youtube.com/watch?v=example"
+        ));
+        assert!(extension_browsing_url_allowed("about:blank"));
+        assert!(!extension_browsing_url_allowed(
+            "http://bishnoi.ui.invalid/settings"
+        ));
+        assert!(!extension_browsing_url_allowed(
+            "http://BISHNOI.UI.INVALID/anything"
+        ));
+        assert!(!extension_browsing_url_allowed(
+            "bishnoi://ui.invalid/settings"
+        ));
+        assert!(!extension_browsing_url_allowed("file:///C:/secret.txt"));
+    }
 
     #[test]
     fn search_preserves_the_whole_query_on_every_provider() {

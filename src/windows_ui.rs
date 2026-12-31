@@ -9,10 +9,14 @@ use std::{
 };
 use webview2_com::{
     AddScriptToExecuteOnDocumentCreatedCompletedHandler, ClearBrowsingDataCompletedHandler,
-    Microsoft::Web::WebView2::Win32::*, WebResourceRequestedEventHandler, take_pwstr,
+    Microsoft::Web::WebView2::Win32::*, NavigationStartingEventHandler,
+    NewWindowRequestedEventHandler, WebResourceRequestedEventHandler, take_pwstr,
 };
 use windows::{
-    Win32::System::{Com::IStream, WinRT::EventRegistrationToken},
+    Win32::{
+        Foundation::BOOL,
+        System::{Com::IStream, WinRT::EventRegistrationToken},
+    },
     core::{HSTRING, Interface, PWSTR, w},
 };
 use wry::{WebView, WebViewExtWindows};
@@ -127,6 +131,81 @@ pub fn install_network_blocker(
     Ok(flag)
 }
 
+fn source_url(sender: Option<ICoreWebView2>) -> windows::core::Result<String> {
+    let mut source = PWSTR::null();
+    if let Some(sender) = sender {
+        unsafe { sender.Source(&mut source)? };
+    }
+    Ok(take_pwstr(source))
+}
+
+pub fn install_navigation_blocker(
+    view: &WebView,
+    engine: Rc<adblock::Engine>,
+    enabled: Rc<Cell<bool>>,
+    open_tab: impl Fn(String) + 'static,
+) -> windows::core::Result<()> {
+    let core = core(view)?;
+    let nav_engine = engine.clone();
+    let nav_enabled = enabled.clone();
+    let mut navigation_token = EventRegistrationToken::default();
+    let mut popup_token = EventRegistrationToken::default();
+    unsafe {
+        core.add_NavigationStarting(
+            &NavigationStartingEventHandler::create(Box::new(move |sender, args| {
+                let Some(args) = args else { return Ok(()) };
+                if !nav_enabled.get() {
+                    return Ok(());
+                }
+                let mut user = BOOL::default();
+                let mut redirected = BOOL::default();
+                args.IsUserInitiated(&mut user)?;
+                args.IsRedirected(&mut redirected)?;
+                if user.as_bool() && !redirected.as_bool() {
+                    return Ok(());
+                }
+                let mut uri = PWSTR::null();
+                args.Uri(&mut uri)?;
+                let uri = take_pwstr(uri);
+                if adblock::should_block(&nav_engine, &uri, &source_url(sender)?, "document", "") {
+                    args.SetCancel(true)?;
+                }
+                Ok(())
+            })),
+            &mut navigation_token,
+        )?;
+
+        // Bishnoi opens permitted popups as tabs instead of native windows.
+        core.add_NewWindowRequested(
+            &NewWindowRequestedEventHandler::create(Box::new(move |sender, args| {
+                let Some(args) = args else { return Ok(()) };
+                args.SetHandled(true)?;
+                let mut uri = PWSTR::null();
+                args.Uri(&mut uri)?;
+                let uri = take_pwstr(uri);
+                if enabled.get() {
+                    let mut user = BOOL::default();
+                    args.IsUserInitiated(&mut user)?;
+                    if !user.as_bool()
+                        || adblock::should_block(
+                            &engine,
+                            &uri,
+                            &source_url(sender)?,
+                            "popup",
+                            "GET",
+                        )
+                    {
+                        return Ok(());
+                    }
+                }
+                open_tab(uri);
+                Ok(())
+            })),
+            &mut popup_token,
+        )
+    }
+}
+
 pub fn add_ad_blocker(view: &WebView) -> io::Result<String> {
     let core = core(view).map_err(io::Error::other)?;
     let id = std::rc::Rc::new(std::cell::RefCell::new(String::new()));
@@ -134,7 +213,11 @@ pub fn add_ad_blocker(view: &WebView) -> io::Result<String> {
     AddScriptToExecuteOnDocumentCreatedCompletedHandler::wait_for_async_operation(
         Box::new(move |handler| unsafe {
             core.AddScriptToExecuteOnDocumentCreated(
-                &HSTRING::from(include_str!("adblock.js")),
+                &HSTRING::from(concat!(
+                    include_str!("adblock.js"),
+                    "\n;",
+                    include_str!("youtube_adblock.js")
+                )),
                 &handler,
             )
             .map_err(Into::into)

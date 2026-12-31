@@ -1,7 +1,8 @@
 use crate::{
     adblock,
     downloads::{Download, escape, render_downloads},
-    model::{Page, Preferences, web_url},
+    extensions,
+    model::{Page, Preferences, extension_browsing_url_allowed, web_url},
     windows_ui,
 };
 use serde_json::{Value, json};
@@ -19,7 +20,7 @@ use tao::{
     window::{Fullscreen, Window, WindowBuilder},
 };
 use wry::{
-    PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder,
+    PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows,
     dpi::{PhysicalPosition, PhysicalSize},
 };
 
@@ -43,6 +44,7 @@ struct Tab {
     view: WebView,
     blocker: Option<String>,
     network_blocker: Rc<Cell<bool>>,
+    extension_mode: bool,
 }
 
 enum Action {
@@ -52,6 +54,8 @@ enum Action {
     Popup(u64, String),
     Download(String, Option<PathBuf>, bool),
     Cleared(bool),
+    ExtensionsListed(std::result::Result<Vec<extensions::Extension>, String>),
+    ExtensionChanged(std::result::Result<(), String>),
     Status(String),
 }
 
@@ -64,8 +68,12 @@ struct Browser {
     next_download_id: u64,
     menu: bool,
     clearing: bool,
+    clear_remaining: u8,
+    clear_ok: bool,
     data: Rc<RefCell<Data>>,
     profile: WebContext,
+    extension_profile: WebContext,
+    extension_control: Option<WebView>,
     prefs_path: PathBuf,
     proxy: EventLoopProxy<Action>,
     window: Window,
@@ -132,8 +140,12 @@ fn start() -> Result<()> {
         next_download_id: 1,
         menu: false,
         clearing: false,
+        clear_remaining: 0,
+        clear_ok: true,
         data,
         profile,
+        extension_profile: WebContext::new(Some(directory.join("WebView2Extensions"))),
+        extension_control: None,
         prefs_path,
         proxy,
         window,
@@ -170,6 +182,23 @@ impl Browser {
     }
 
     fn open_tab(&mut self, url: &str) -> Result<()> {
+        self.open_tab_mode(url, false)
+    }
+
+    fn ensure_extension_control(&mut self) -> Result<&WebView> {
+        if self.extension_control.is_none() {
+            let view = WebViewBuilder::new_as_child(&self.window)
+                .with_web_context(&mut self.extension_profile)
+                .with_browser_extensions_enabled(true)
+                .with_visible(false)
+                .with_focused(false)
+                .build()?;
+            self.extension_control = Some(view);
+        }
+        Ok(self.extension_control.as_ref().unwrap())
+    }
+
+    fn open_tab_mode(&mut self, url: &str, extension_mode: bool) -> Result<()> {
         let id = self.next_id;
         self.next_id += 1;
         let ipc = self.proxy.clone();
@@ -177,44 +206,57 @@ impl Browser {
         let popup = self.proxy.clone();
         let download = self.proxy.clone();
         let data = self.data.clone();
-        let view = WebViewBuilder::new_as_child(&self.window)
-            .with_web_context(&mut self.profile)
+        let profile = if extension_mode {
+            &mut self.extension_profile
+        } else {
+            &mut self.profile
+        };
+        let builder = WebViewBuilder::new_as_child(&self.window)
+            .with_web_context(profile)
+            .with_browser_extensions_enabled(extension_mode)
             .with_visible(false)
             .with_focused(false)
             .with_bounds(bounds(&self.window, self.menu).1)
             .with_devtools(true)
-            .with_initialization_script(include_str!("loading_bar.js"))
-            .with_custom_protocol("bishnoi".into(), move |request| {
-                let uri = request.uri().to_string();
-                match Page::from_protocol_uri(&uri) {
-                    Some(page) => internal_response(
-                        200,
-                        Cow::Owned(render(page, &data.borrow()).into_bytes()),
-                    ),
-                    None => internal_response(404, b"Page not found.".as_slice().into()),
-                }
-            })
-            .with_navigation_handler(|url| {
-                Page::from_url(&url).is_some() || web_url(&url).is_some() || url == "about:blank"
-            })
-            .with_ipc_handler(move |request| {
-                let source = request.uri().to_string();
-                if let Ok(value) = serde_json::from_str::<Value>(request.body())
-                    && (Page::from_url(&source).is_some() || value["action"] == "content-click")
-                {
-                    let _ = ipc.send_event(Action::Content(id, source, value));
+            .with_initialization_script(include_str!("loading_bar.js"));
+        let builder = if extension_mode {
+            // This profile never hosts Bishnoi pages or the privileged IPC bridge.
+            builder
+        } else {
+            builder
+                .with_custom_protocol("bishnoi".into(), move |request| {
+                    let uri = request.uri().to_string();
+                    match Page::from_protocol_uri(&uri) {
+                        Some(page) => internal_response(
+                            200,
+                            Cow::Owned(render(page, &data.borrow()).into_bytes()),
+                        ),
+                        None => internal_response(404, b"Page not found.".as_slice().into()),
+                    }
+                })
+                .with_ipc_handler(move |request| {
+                    let source = request.uri().to_string();
+                    if let Ok(value) = serde_json::from_str::<Value>(request.body())
+                        && (Page::from_url(&source).is_some() || value["action"] == "content-click")
+                    {
+                        let _ = ipc.send_event(Action::Content(id, source, value));
+                    }
+                })
+        };
+        let view = builder
+            .with_navigation_handler(move |url| {
+                if extension_mode {
+                    extension_browsing_url_allowed(&url)
+                } else {
+                    Page::from_url(&url).is_some()
+                        || web_url(&url).is_some()
+                        || url == "about:blank"
                 }
             })
             .with_on_page_load_handler(move |event, _| {
                 if matches!(event, PageLoadEvent::Finished) {
                     let _ = load.send_event(Action::Loaded(id));
                 }
-            })
-            .with_new_window_req_handler(move |url| {
-                if let Some(url) = web_url(&url) {
-                    let _ = popup.send_event(Action::Popup(id, url.into()));
-                }
-                false
             })
             .with_download_completed_handler(move |url, path, success| {
                 let _ = download.send_event(Action::Download(url, path, success));
@@ -225,6 +267,16 @@ impl Browser {
             &view,
             self.adblock_engine.clone(),
             blocker_enabled,
+        )?;
+        windows_ui::install_navigation_blocker(
+            &view,
+            self.adblock_engine.clone(),
+            network_blocker.clone(),
+            move |url| {
+                if let Some(url) = web_url(&url) {
+                    let _ = popup.send_event(Action::Popup(id, url.into()));
+                }
+            },
         )?;
         let blocker = if blocker_enabled {
             Some(windows_ui::add_ad_blocker(&view)?)
@@ -237,6 +289,7 @@ impl Browser {
             view,
             blocker,
             network_blocker,
+            extension_mode,
         });
         self.select(self.tabs.len() - 1)?;
         Ok(())
@@ -320,14 +373,18 @@ impl Browser {
         }
     }
 
-    fn navigate(&self, input: &str) -> Result<()> {
+    fn navigate(&mut self, input: &str) -> Result<()> {
         let url = self
             .data
             .borrow()
             .prefs
             .resolve(input)
             .ok_or("Enter a web address or a search term.")?;
-        self.view().load_url(&url)?;
+        if self.tabs[self.active].extension_mode && Page::from_url(&url).is_some() {
+            self.open_tab(&url)?;
+        } else {
+            self.view().load_url(&url)?;
+        }
         Ok(())
     }
 
@@ -363,6 +420,39 @@ impl Browser {
                         }
                     }
                     (Some(Page::Settings), "clear") => self.clear()?,
+                    (Some(Page::Settings), "extensions-list") => self.list_extensions()?,
+                    (Some(Page::Settings), "extensions-add") => {
+                        let path = msg["path"].as_str().unwrap_or("").trim();
+                        if path.is_empty() {
+                            return Err("Enter an unpacked extension folder.".into());
+                        }
+                        let proxy = self.proxy.clone();
+                        extensions::add(self.ensure_extension_control()?, path, move |result| {
+                            let _ = proxy.send_event(Action::ExtensionChanged(result));
+                        })?;
+                    }
+                    (Some(Page::Settings), "extensions-change") => {
+                        let id = msg["id"].as_str().ok_or("Missing extension ID")?.to_owned();
+                        let enabled = if msg["remove"].as_bool() == Some(true) {
+                            None
+                        } else {
+                            Some(msg["enabled"].as_bool().ok_or("Invalid extension state")?)
+                        };
+                        let proxy = self.proxy.clone();
+                        extensions::change(
+                            self.ensure_extension_control()?,
+                            id,
+                            enabled,
+                            move |result| {
+                                let _ = proxy.send_event(Action::ExtensionChanged(result));
+                            },
+                        )?;
+                    }
+                    (Some(Page::Settings), "extensions-youtube") => {
+                        self.ensure_extension_control()?;
+                        self.open_tab_mode("https://www.youtube.com/", true)?;
+                    }
+
                     (Some(Page::Downloads), "clear-downloads") => {
                         self.data.borrow_mut().downloads.clear();
                         self.refresh(Page::Downloads);
@@ -408,7 +498,10 @@ impl Browser {
                 }
                 self.sync_sidebar()
             }
-            Action::Popup(id, url) if self.tabs[self.active].id == id => self.open_tab(&url),
+            Action::Popup(id, url) if self.tabs[self.active].id == id => {
+                let extension_mode = self.tabs[self.active].extension_mode;
+                self.open_tab_mode(&url, extension_mode)
+            }
             Action::Download(url, path, success) => {
                 let label = path
                     .as_ref()
@@ -427,8 +520,13 @@ impl Browser {
                 Ok(())
             }
             Action::Cleared(success) => {
+                self.clear_ok &= success;
+                self.clear_remaining = self.clear_remaining.saturating_sub(1);
+                if self.clear_remaining > 0 {
+                    return Ok(());
+                }
                 self.clearing = false;
-                if success {
+                if self.clear_ok {
                     self.data.borrow_mut().history.clear();
                     self.refresh(Page::History);
                     self.status("Browsing history, cookies, and cached data cleared.");
@@ -436,6 +534,29 @@ impl Browser {
                     self.status("Windows could not clear browsing data.");
                 }
                 Ok(())
+            }
+            Action::ExtensionsListed(result) => {
+                match result {
+                    Ok(list) => {
+                        let script = format!("window.setExtensions?.({})", json!(list));
+                        for tab in &self.tabs {
+                            if tab.view.url().ok().as_deref().and_then(Page::from_url)
+                                == Some(Page::Settings)
+                            {
+                                let _ = tab.view.evaluate_script(&script);
+                            }
+                        }
+                    }
+                    Err(err) => self.status(&format!("Could not list extensions: {err}")),
+                }
+                Ok(())
+            }
+            Action::ExtensionChanged(result) => {
+                match result {
+                    Ok(()) => self.status("Extension updated."),
+                    Err(err) => self.status(&format!("Could not update extension: {err}")),
+                }
+                self.list_extensions()
             }
             Action::Status(message) => {
                 self.status(&message);
@@ -454,7 +575,7 @@ impl Browser {
             "duplicate-tab" => {
                 let url = self.view().url()?;
                 if Page::from_url(&url).is_some() || web_url(&url).is_some() {
-                    self.open_tab(&url)?;
+                    self.open_tab_mode(&url, self.tabs[self.active].extension_mode)?;
                 }
             }
             "switch-tab" | "close-tab" => {
@@ -481,7 +602,13 @@ impl Browser {
                     }
                 }
             }
-            "home" => self.view().load_url(&Page::Home.url())?,
+            "home" => {
+                if self.tabs[self.active].extension_mode {
+                    self.open_tab(&Page::Home.url())?;
+                } else {
+                    self.view().load_url(&Page::Home.url())?;
+                }
+            }
             "back" => {
                 let core = windows_ui::core(self.view())?;
                 unsafe {
@@ -533,20 +660,48 @@ impl Browser {
             ),
             name => {
                 if let Some(page) = Page::named(name) {
-                    self.view().load_url(&page.url())?;
+                    if self.tabs[self.active].extension_mode {
+                        self.open_tab(&page.url())?;
+                    } else {
+                        self.view().load_url(&page.url())?;
+                    }
                 }
             }
         }
         Ok(())
     }
 
+    fn list_extensions(&mut self) -> Result<()> {
+        let proxy = self.proxy.clone();
+        extensions::list(self.ensure_extension_control()?, move |result| {
+            let _ = proxy.send_event(Action::ExtensionsListed(result));
+        })?;
+        Ok(())
+    }
+
     fn clear(&mut self) -> Result<()> {
         if !self.clearing {
-            let proxy = self.proxy.clone();
-            windows_ui::clear_data(self.view(), move |success| {
-                let _ = proxy.send_event(Action::Cleared(success));
-            })?;
+            let extension_ready = self.ensure_extension_control().is_ok();
             self.clearing = true;
+            self.clear_remaining = 2;
+            self.clear_ok = true;
+            let mut views = vec![&self.sidebar];
+            if extension_ready {
+                views.push(self.extension_control.as_ref().unwrap());
+            } else {
+                let _ = self.proxy.send_event(Action::Cleared(false));
+            }
+            for view in views {
+                let proxy = self.proxy.clone();
+                let fallback = self.proxy.clone();
+                if windows_ui::clear_data(view, move |success| {
+                    let _ = proxy.send_event(Action::Cleared(success));
+                })
+                .is_err()
+                {
+                    let _ = fallback.send_event(Action::Cleared(false));
+                }
+            }
             self.status("Clearing browsing data…");
         }
         Ok(())
@@ -590,7 +745,9 @@ impl Browser {
             }
         }
         if old.ad_blocker != prefs.ad_blocker {
-            self.status("Saved. Network blocking changed now; reload pages to update cosmetic hiding.");
+            self.status(
+                "Saved. Network blocking changed now; reload pages to update page filters.",
+            );
         } else {
             self.status("Saved.");
         }

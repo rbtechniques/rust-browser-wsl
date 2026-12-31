@@ -64,6 +64,27 @@ mod tests {
             "script",
             "GET"
         ));
+        assert!(should_block(
+            &engine,
+            "https://example.com/zclkredirect?x=1",
+            "https://site.example/",
+            "document",
+            ""
+        ));
+        assert!(should_block(
+            &engine,
+            "https://example.com/?x=1&popunder=yes",
+            "https://site.example/",
+            "popup",
+            "GET"
+        ));
+        assert!(!should_block(
+            &engine,
+            "https://example.com/login",
+            "https://site.example/",
+            "document",
+            ""
+        ));
         assert!(!should_block(
             &engine,
             "https://example.com/app.js",
