@@ -8,10 +8,10 @@
 :root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#080808;font-family:'Segoe UI',system-ui,sans-serif;color:#f5f5f5}#app{display:flex;width:100%;height:100%;min-width:0}#rail{width:52px;flex:0 0 52px;height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0;background:linear-gradient(145deg,#222,#090909);border-right:1px solid #383838;position:relative;z-index:2}.b-icon{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:rgba(255,255,255,.06);color:#ddd;border:1px solid #444;font-weight:700;font-size:14px;line-height:1;cursor:pointer;user-select:none;box-shadow:inset 0 1px rgba(255,255,255,.07)}.b-icon:hover{background:#333;color:#fff;border-color:#777}.b-icon:focus-visible,.b-tab:focus-visible,#b-menu button:focus-visible,#drawer form button:focus-visible,#drawer input:focus-visible{outline:2px solid #ddd;outline-offset:2px}.b-icon:active{background:#1a1a1a}#b-logo{padding:0;border:0;background:transparent}#b-logo img{display:block;width:100%;height:100%;object-fit:contain;border-radius:9px}#b-logo{cursor:default}.b-sep{width:28px;height:1px;background:#383838;margin:4px 0;flex:0 0 1px}#b-tabs{display:flex;flex-direction:column;gap:8px;align-items:center;width:100%;overflow-y:auto;overflow-x:hidden;padding:2px 0;flex:1 1 auto;min-height:0;scrollbar-width:none}#b-tabs::-webkit-scrollbar{display:none}.b-tab{position:relative;display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:#191919;color:#bbb;border:1px solid #383838;font-family:inherit;font-weight:700;font-size:12px;line-height:1;padding:0;cursor:pointer}.b-tab:hover{border-color:#777;color:#fff}.b-tab.active{background:linear-gradient(#494949,#292929);color:#fff;border-color:#888;box-shadow:0 6px 16px #000,inset 0 1px rgba(255,255,255,.14)}.b-tab-close{position:absolute;top:-5px;right:-5px;width:16px;height:16px;border-radius:50%;background:#303030;color:#fff;font-size:10px;font-weight:600;line-height:15px;text-align:center;display:none;border:1px solid #666}.b-tab:hover .b-tab-close,.b-tab:focus .b-tab-close{display:block}.b-tab-close:hover{background:#555;border-color:#aaa}#drawer{display:none;flex:1 1 auto;min-width:0;height:100%;background:linear-gradient(145deg,#202020,#101010);padding:14px 10px;overflow-y:auto;border-right:1px solid #383838}body.menu-open #drawer{display:block}.drawer-title{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#aaa;padding:2px 8px 10px;font-weight:700}#b-menu button{display:block;width:100%;height:36px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:#f1f1f1;font:14px 'Segoe UI',system-ui,sans-serif;cursor:pointer;text-align:left;margin-bottom:2px}#b-menu button:hover{background:#383838}#drawer form:not([hidden]){display:flex;gap:5px;margin-bottom:8px}#drawer input{min-width:0;width:100%;padding:9px;border:1px solid #555;border-radius:8px;background:#202020;color:inherit;font:inherit}#drawer form button{border:1px solid #555;border-radius:8px;background:#303030;color:inherit;padding:0 12px;cursor:pointer}#status:empty{display:none}.menu-group{margin:18px 0 6px;padding:0 10px;color:#aaa;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em}#expanded-tabs{display:flex;flex-direction:column;gap:4px}#expanded-tabs .b-tab{width:100%;height:36px;flex:0 0 36px;display:flex;gap:8px;padding:0 8px;text-align:left}#expanded-tabs .tab-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}#expanded-tabs .b-tab-close{position:static;display:block;flex:0 0 16px} [hidden]{display:none!important}.tab-icon{width:18px;height:18px;object-fit:contain;flex:none}.tab-fallback{width:18px;text-align:center;flex:none}
 
 /* Shared browser chrome */
-html,body{background:#101017;color:#f3f1f9}#rail{background:#14131c;border-color:rgba(255,255,255,.07);gap:8px}.b-icon{background:transparent;color:#bdbacb;border-color:transparent;box-shadow:none}.b-icon:hover{background:#292735;border-color:transparent;color:#fff}.b-sep{background:rgba(255,255,255,.08)}.b-tab{background:#1d1c28;border-color:transparent;color:#c3c0d0}.b-tab:hover{background:#292735;border-color:rgba(255,255,255,.1)}.b-tab.active{background:#39324d;border-color:rgba(190,172,255,.28);color:#f3efff;box-shadow:inset 2px 0 #bba9ff}.b-tab-close{background:#373443;border-color:#696477}#drawer{background:#171620;border-color:rgba(255,255,255,.07);padding:18px 10px}.drawer-title{color:#e9e6f3;font-size:13px;letter-spacing:0;text-transform:none}.menu-group{color:#9793a8;font-size:10px}#b-menu button{color:#dcd9e6;font-size:13px}#b-menu button:hover{background:#292735}#drawer input{background:#101017;border-color:rgba(255,255,255,.12)}#drawer form button{background:#2a2836;border-color:rgba(255,255,255,.1)}.b-icon:focus-visible,.b-tab:focus-visible,#b-menu button:focus-visible,#drawer form button:focus-visible,#drawer input:focus-visible{outline-color:#c1b5ff}#status{font-size:12px;color:#d4c9ff;line-height:1.4}#tab-filter{width:100%;margin-bottom:9px;font-size:12px}#no-matching-tabs{padding:0 8px;color:#aaa9b7;font-size:12px}.reorder-hint{margin:0 8px 9px;color:#a9a5b6;font-size:11px;line-height:1.4}.b-tab.dragging{opacity:.45}.b-tab.drop-before{box-shadow:inset 0 3px #c1b5ff}.b-tab.drop-after{box-shadow:inset 0 -3px #c1b5ff}.key-help{margin:18px 4px;color:#c6c3d2;font-size:12px}.key-help summary{cursor:pointer;padding:8px 6px;border-radius:8px}.key-help summary:hover{background:#292735}.key-help dl{margin:8px 6px}.key-help dl div{display:flex;justify-content:space-between;gap:8px;padding:5px 0}.key-help dt{color:#aaa6b9}.key-help dd{margin:0;text-align:right;color:#e4deff}
+html,body{background:#101017;color:#f3f1f9}#rail{background:#14131c;border-color:rgba(255,255,255,.07);gap:8px}.b-icon{background:transparent;color:#bdbacb;border-color:transparent;box-shadow:none}.b-icon:hover{background:#292735;border-color:transparent;color:#fff}.b-sep{background:rgba(255,255,255,.08)}.b-tab{background:#1d1c28;border-color:transparent;color:#c3c0d0}.b-tab:hover{background:#292735;border-color:rgba(255,255,255,.1)}.b-tab.active{background:#39324d;border-color:rgba(190,172,255,.28);color:#f3efff;box-shadow:inset 2px 0 #bba9ff}.b-tab-close{background:#373443;border-color:#696477}#drawer{background:#171620;border-color:rgba(255,255,255,.07);padding:18px 10px}.drawer-title{color:#e9e6f3;font-size:13px;letter-spacing:0;text-transform:none}.menu-group{color:#9793a8;font-size:10px}#b-menu button{color:#dcd9e6;font-size:13px}#b-menu button:hover{background:#292735}#drawer input{background:#101017;border-color:rgba(255,255,255,.12)}#drawer form button{background:#2a2836;border-color:rgba(255,255,255,.1)}.b-icon:focus-visible,.b-tab:focus-visible,#b-menu button:focus-visible,#drawer form button:focus-visible,#drawer input:focus-visible{outline-color:#c1b5ff}#status{font-size:12px;color:#d4c9ff;line-height:1.4}#tab-filter{width:100%;margin-bottom:9px;font-size:12px}#no-matching-tabs{padding:0 8px;color:#aaa9b7;font-size:12px}.reorder-hint{margin:0 8px 9px;color:#a9a5b6;font-size:11px;line-height:1.4}.tab-audio{position:absolute;right:-3px;bottom:-3px;width:16px;height:16px;display:grid;place-items:center;border-radius:50%;background:#33303f;color:#f2efff;cursor:pointer}.tab-audio:hover{background:#5d5372}.tab-audio svg{width:11px;height:11px}#expanded-tabs .tab-audio{position:static;flex:0 0 20px;width:20px;height:20px}.b-tab.pinned::after{content:'◆';position:absolute;bottom:-2px;left:1px;color:#d7c8ff;font-size:8px;line-height:1}.b-tab.dragging{opacity:.45}.b-tab.drop-before{box-shadow:inset 0 3px #c1b5ff}.b-tab.drop-after{box-shadow:inset 0 -3px #c1b5ff}.key-help{margin:18px 4px;color:#c6c3d2;font-size:12px}.key-help summary{cursor:pointer;padding:8px 6px;border-radius:8px}.key-help summary:hover{background:#292735}.key-help dl{margin:8px 6px}.key-help dl div{display:flex;justify-content:space-between;gap:8px;padding:5px 0}.key-help dt{color:#aaa6b9}.key-help dd{margin:0;text-align:right;color:#e4deff}
 
 /* The same controls render in a separate floating menu view. */
-body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mode #rail{display:none}body.menu-mode #drawer{display:block;width:100%;height:100%;padding:8px 6px 14px;background:#191919;border:1px solid #393939;border-radius:12px;overflow-y:auto}body.menu-mode .drawer-title{font-size:15px;padding:8px 12px 12px;color:#f1f1f1}body.menu-mode #b-menu button{display:flex;align-items:center;height:36px;padding:0 12px;gap:12px;color:#f1f1f1;font-size:13px}body.menu-mode #b-menu button::before{content:'·';display:inline-grid;place-items:center;width:18px;font-size:20px;color:#aaa;flex:none}body.menu-mode #b-menu button::after{content:attr(data-key);margin-left:auto;color:#aaa;font-size:12px}body.menu-mode #b-menu button:hover{background:#343434}body.menu-mode .menu-group{border-top:1px solid #383838;margin:8px -6px 5px;padding:10px 18px 2px;color:#a9a9ad}body.menu-mode .tab-list,body.menu-mode .key-help{margin:8px 2px;border-top:1px solid #383838;padding-top:6px}body.menu-mode .tab-list summary,body.menu-mode .key-help summary{padding:9px 10px;cursor:pointer;color:#e5e5e7;border-radius:8px;font-size:13px}body.menu-mode .tab-list summary:hover,body.menu-mode .key-help summary:hover{background:#343434}body.menu-mode .reorder-hint{margin-top:8px}body.menu-mode #tab-filter{margin:0 0 8px}body.menu-mode #expanded-tabs{margin-bottom:8px}body.menu-mode .zoom-row{display:flex;align-items:center;gap:2px;border-top:1px solid #383838;border-bottom:1px solid #383838;margin:6px -6px;padding:5px 12px;color:#e9e9eb;font-size:13px}body.menu-mode .zoom-row>span{flex:1;padding-left:28px}body.menu-mode #b-menu .zoom-row button{display:grid;place-items:center;width:33px;min-width:33px;height:32px;padding:0;margin:0;text-align:center}body.menu-mode #b-menu .zoom-row button::before,body.menu-mode #b-menu .zoom-row button::after{content:none}body.menu-mode #b-menu .zoom-row #zoom-value{width:52px;min-width:52px;font-size:12px}body.menu-mode #b-menu [data-action="new-tab"]::before{content:'⊞'}body.menu-mode #b-menu [data-action="reopen-tab"]::before{content:'↶'}body.menu-mode #b-menu [data-action="history"]::before{content:'◷'}body.menu-mode #b-menu [data-action="bookmarks"]::before,body.menu-mode #b-menu [data-action="bookmark"]::before{content:'☆'}body.menu-mode #b-menu [data-action="downloads"]::before{content:'↓'}body.menu-mode #b-menu [data-action="settings"]::before{content:'⚙'}body.menu-mode #b-menu [data-action="find"]::before{content:'⌕'}body.menu-mode #b-menu [data-action="add-shortcut"]::before{content:'⊕'}body.menu-mode #b-menu [data-action="duplicate-tab"]::before{content:'▣'}body.menu-mode #b-menu [data-action="previous-tab"]::before{content:'↑'}body.menu-mode #b-menu [data-action="next-tab"]::before{content:'↓'}body.menu-mode #b-menu [data-action="close-other-tabs"]::before{content:'⊟'}body.menu-mode #b-menu [data-action="close-tabs-right"]::before{content:'⇣'}body.menu-mode #b-menu [data-action="print"]::before{content:'▤'}body.menu-mode #b-menu [data-action="devtools"]::before{content:'⌘'}body.menu-mode #b-menu [data-action="clear"]::before{content:'⌫'}
+body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mode #rail{display:none}body.menu-mode #drawer{display:block;width:100%;height:100%;padding:8px 6px 14px;background:#191919;border:1px solid #393939;border-radius:12px;overflow-y:auto}body.menu-mode .drawer-title{font-size:15px;padding:8px 12px 12px;color:#f1f1f1}body.menu-mode #b-menu button{display:flex;align-items:center;height:36px;padding:0 12px;gap:12px;color:#f1f1f1;font-size:13px}body.menu-mode #b-menu button::before{content:'·';display:inline-grid;place-items:center;width:18px;font-size:20px;color:#aaa;flex:none}body.menu-mode #b-menu button::after{content:attr(data-key);margin-left:auto;color:#aaa;font-size:12px}body.menu-mode #b-menu button:hover{background:#343434}body.menu-mode .menu-group{border-top:1px solid #383838;margin:8px -6px 5px;padding:10px 18px 2px;color:#a9a9ad}body.menu-mode .tab-list,body.menu-mode .key-help{margin:8px 2px;border-top:1px solid #383838;padding-top:6px}body.menu-mode .tab-list summary,body.menu-mode .key-help summary{padding:9px 10px;cursor:pointer;color:#e5e5e7;border-radius:8px;font-size:13px}body.menu-mode .tab-list summary:hover,body.menu-mode .key-help summary:hover{background:#343434}body.menu-mode .reorder-hint{margin-top:8px}body.menu-mode #tab-filter{margin:0 0 8px}body.menu-mode #expanded-tabs{margin-bottom:8px}body.menu-mode .zoom-row{display:flex;align-items:center;gap:2px;border-top:1px solid #383838;border-bottom:1px solid #383838;margin:6px -6px;padding:5px 12px;color:#e9e9eb;font-size:13px}body.menu-mode .zoom-row>span{flex:1;padding-left:28px}body.menu-mode #b-menu .zoom-row button{display:grid;place-items:center;width:33px;min-width:33px;height:32px;padding:0;margin:0;text-align:center}body.menu-mode #b-menu .zoom-row button::before,body.menu-mode #b-menu .zoom-row button::after{content:none}body.menu-mode #b-menu .zoom-row #zoom-value{width:52px;min-width:52px;font-size:12px}body.menu-mode #b-menu [data-action="new-tab"]::before{content:'⊞'}body.menu-mode #b-menu [data-action="reopen-tab"]::before{content:'↶'}body.menu-mode #b-menu [data-action="history"]::before{content:'◷'}body.menu-mode #b-menu [data-action="bookmarks"]::before,body.menu-mode #b-menu [data-action="bookmark"]::before{content:'☆'}body.menu-mode #b-menu [data-action="downloads"]::before{content:'↓'}body.menu-mode #b-menu [data-action="settings"]::before{content:'⚙'}body.menu-mode #b-menu [data-action="find"]::before{content:'⌕'}body.menu-mode #b-menu [data-action="add-shortcut"]::before{content:'⊕'}body.menu-mode #b-menu [data-action="pin-tab"]::before{content:'⌖'}body.menu-mode #b-menu [data-action="toggle-mute"]::before{content:'♫'}body.menu-mode #b-menu [data-action="duplicate-tab"]::before{content:'▣'}body.menu-mode #b-menu [data-action="save-session"]::before{content:'⇩'}body.menu-mode #b-menu [data-action="open-session"]::before{content:'↗'}body.menu-mode #b-menu [data-action="remove-session"]::before{content:'×'}body.menu-mode #b-menu button:disabled{opacity:.45;cursor:default}body.menu-mode #b-menu [data-action="previous-tab"]::before{content:'↑'}body.menu-mode #b-menu [data-action="next-tab"]::before{content:'↓'}body.menu-mode #b-menu [data-action="close-other-tabs"]::before{content:'⊟'}body.menu-mode #b-menu [data-action="close-tabs-right"]::before{content:'⇣'}body.menu-mode #b-menu [data-action="print"]::before{content:'▤'}body.menu-mode #b-menu [data-action="devtools"]::before{content:'⌘'}body.menu-mode #b-menu [data-action="clear"]::before{content:'⌫'}
 </style>
 </head>
 <body>
@@ -40,7 +40,12 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
       <button data-action="history" data-key="Ctrl+H">History</button>
       <button data-action="downloads" data-key="Ctrl+J">Downloads</button>
       <div class="menu-group">Tabs</div>
+      <button data-action="pin-tab" id="pin-tab">Pin tab</button>
+      <button data-action="toggle-mute" id="toggle-mute" disabled>Mute tab</button>
       <button data-action="duplicate-tab">Duplicate tab</button>
+      <button data-action="save-session" title="Save up to 50 tab addresses on this device">Save open tabs</button>
+      <button data-action="open-session" id="open-saved-tabs" title="Add saved tabs to this window" disabled>Open saved tabs</button>
+      <button data-action="remove-session" id="remove-saved-tabs" title="Delete the saved tab set" disabled>Remove saved tabs</button>
       <button data-action="previous-tab">Previous tab</button>
       <button data-action="next-tab">Next tab</button>
       <button data-action="close-other-tabs">Close other tabs</button>
@@ -54,7 +59,7 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
       <button data-action="clear" class="danger">Clear browsing data</button>
     </div>
     <details class="tab-list"><summary>Open tabs</summary>
-    <p class="reorder-hint">Drag tabs to reorder, or focus a tab and press Alt+Shift+↑/↓.</p>
+    <p class="reorder-hint">Drag tabs to reorder, or focus a tab and press Alt+Shift+↑/↓. Pinned tabs stay at the top. Press M on a focused tab to mute or unmute it.</p>
     <input id="tab-filter" type="search" aria-label="Search open tabs" placeholder="Search open tabs">
     <div id="expanded-tabs"></div>
     <p id="no-matching-tabs" hidden>No matching tabs.</p>
@@ -90,7 +95,14 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
     try { return ((new URL(url).hostname.replace(/^www\./, '')[0]) || 'T').toUpperCase(); } catch (_) { return 'T'; }
   }
   var menuOpen = false;
+  var sessionAvailable = false;
+  window.setSessionAvailable = function(available) {
+    sessionAvailable = !!available;
+    byId('open-saved-tabs').disabled = !sessionAvailable;
+    byId('remove-saved-tabs').disabled = !sessionAvailable;
+  };
   var draggedTab = null;
+  var draggedPinned = false;
   function clearDropMarks() {
     document.querySelectorAll('.b-tab.drop-before, .b-tab.drop-after, .b-tab.dragging').forEach(function(el) {
       el.classList.remove('drop-before', 'drop-after', 'dragging');
@@ -119,8 +131,10 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
           return;
         }
         if (action === 'clear' && !confirm('Clear browsing history, cookies, and cached data?')) return;
+        if (action === 'save-session' && sessionAvailable && !confirm('Replace your previously saved tabs?')) return;
+        if (action === 'remove-session' && !confirm('Remove your saved tabs from this device?')) return;
         if (menuOpen && !['clear', 'zoom', 'zoom-in', 'zoom-out'].includes(action)) setMenu(false);
-        if (action) post(action);
+        if (action) post(action, action === 'save-session' ? {replace:sessionAvailable} : undefined);
       });
     });
   }
@@ -149,6 +163,11 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
     var list = byId('b-tabs');
     if (!list) return;
     var selected = tabs[activeIndex];
+    byId('pin-tab').textContent = selected && selected.pinned ? 'Unpin tab' : 'Pin tab';
+    var muteButton = byId('toggle-mute');
+    muteButton.disabled = !(selected && selected.audioSupported);
+    muteButton.textContent = selected && selected.muted ? 'Unmute tab' : 'Mute tab';
+    muteButton.title = muteButton.disabled ? 'Tab audio controls are unavailable in this WebView2 runtime' : '';
     byId('zoom-value').textContent = Math.round((selected && selected.zoom || 1) * 100) + '%';
     // Abort if same state already rendered (prevents unnecessary reflow)
     if (list.dataset.activeIndex === String(activeIndex) && list.dataset.tabsJson === JSON.stringify(tabs)) return;
@@ -167,34 +186,39 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
       (tabs || []).forEach(function(tab, idx) {
         var el = document.createElement('button');
         el.type = 'button';
-        el.className = 'b-tab' + (idx === activeIndex ? ' active' : '');
+        el.className = 'b-tab' + (idx === activeIndex ? ' active' : '') + (tab.pinned ? ' pinned' : '');
         el.setAttribute('aria-pressed', String(idx === activeIndex));
         var title = tab.title || 'New Tab';
-        el.setAttribute('aria-label', title + ' — ' + (tab.url || 'New Tab'));
-        el.title = title + ' — ' + (tab.url || 'New Tab');
+        var audioDescription = tab.muted ? ' — Muted' : tab.playing ? ' — Playing audio' : '';
+        el.setAttribute('aria-label', (tab.pinned ? 'Pinned: ' : '') + title + ' — ' + (tab.url || 'New Tab') + audioDescription);
+        el.title = (tab.pinned ? 'Pinned: ' : '') + title + ' — ' + (tab.url || 'New Tab') + audioDescription;
         el.dataset.searchText = (title + ' ' + (tab.url || '')).toLowerCase();
         el.dataset.tabId = String(tab.id);
         el.dataset.tabArea = expanded ? 'expanded' : 'rail';
         if (focusId === String(tab.id) && focusArea === el.dataset.tabArea) restoreFocus = el;
         el.draggable = true;
-        el.setAttribute('aria-keyshortcuts', 'Alt+Shift+ArrowUp Alt+Shift+ArrowDown');
+        el.setAttribute('aria-keyshortcuts', 'Alt+Shift+ArrowUp Alt+Shift+ArrowDown' + (tab.audioSupported ? ' M' : ''));
         el.addEventListener('keydown', function(e) {
           if (e.key === 'Delete') post('close-tab', {tabId: tab.id});
+          if (tab.audioSupported && e.key.toLowerCase() === 'm' && !e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+            e.preventDefault(); post('toggle-tab-audio', {tabId:tab.id});
+          }
           if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
             e.preventDefault();
             var next = e.key === 'ArrowUp' ? idx - 1 : idx + 1;
-            if (next >= 0 && next < tabs.length) post('move-tab', {tabId:tab.id, targetId:tabs[next].id, after:next > idx});
+            if (next >= 0 && next < tabs.length && !!tabs[next].pinned === !!tab.pinned) post('move-tab', {tabId:tab.id, targetId:tabs[next].id, after:next > idx});
           }
         });
         el.addEventListener('dragstart', function(e) {
           if (e.target && e.target.closest && e.target.closest('.b-tab-close')) { e.preventDefault(); return; }
           draggedTab = tab.id;
+          draggedPinned = !!tab.pinned;
           e.dataTransfer.effectAllowed = 'move';
           e.dataTransfer.setData('text/plain', String(tab.id));
           el.classList.add('dragging');
         });
         el.addEventListener('dragover', function(e) {
-          if (draggedTab === null || draggedTab === tab.id) return;
+          if (draggedTab === null || draggedTab === tab.id || draggedPinned !== !!tab.pinned) return;
           e.preventDefault();
           e.dataTransfer.dropEffect = 'move';
           var after = e.clientY >= el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2;
@@ -203,7 +227,7 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
         });
         el.addEventListener('dragleave', function() { el.classList.remove('drop-before', 'drop-after'); });
         el.addEventListener('drop', function(e) {
-          if (draggedTab === null || draggedTab === tab.id) return;
+          if (draggedTab === null || draggedTab === tab.id || draggedPinned !== !!tab.pinned) return;
           e.preventDefault();
           var after = e.clientY >= el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2;
           post('move-tab', {tabId:draggedTab, targetId:tab.id, after:after});
@@ -225,6 +249,17 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
         if (expanded) {
           var name = document.createElement('span');
           name.className = 'tab-title'; name.textContent = title; el.appendChild(name);
+        }
+        if (tab.audioSupported && (tab.playing || tab.muted)) {
+          var audio = document.createElement('span');
+          audio.className = 'tab-audio';
+          audio.setAttribute('aria-hidden', 'true');
+          audio.title = tab.muted ? 'Unmute tab' : 'Mute tab';
+          audio.innerHTML = tab.muted
+            ? '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h3l3-3v10l-3-3H2zM10 5l4 6m0-6-4 6"/></svg>'
+            : '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h3l3-3v10l-3-3H2zM10 5.5a3.5 3.5 0 0 1 0 5M12 3a7 7 0 0 1 0 10"/></svg>';
+          audio.addEventListener('click', function(e) { e.stopPropagation(); post('toggle-tab-audio', {tabId:tab.id}); });
+          el.appendChild(audio);
         }
         var close = document.createElement('span');
         close.className = 'b-tab-close'; close.textContent = '×'; close.title = 'Close tab';

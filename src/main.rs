@@ -17,6 +17,8 @@ mod model;
 #[cfg(any(windows, test))]
 mod saved;
 #[cfg(any(windows, test))]
+mod session;
+#[cfg(any(windows, test))]
 mod tab_order;
 #[cfg(windows)]
 mod windows_ui;

@@ -33,3 +33,38 @@ test('floating menu keeps zoom open, closes for navigation and responds to Escap
   assert.deepEqual(messages.pop(), {action:'set-menu',open:false});
   assert.match(html, /class="tab-list"/);
 });
+
+test('saved tabs require confirmation before replacing or removing', () => {
+  const script = fs.readFileSync('src/sidebar.html', 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+  function element(extra = {}) {
+    return {events:{}, hidden:false, value:'', dataset:{}, classList:{toggle(){}},
+      setAttribute(){}, addEventListener(name, fn){this.events[name]=fn;}, focus(){}, ...extra};
+  }
+  const save = element({getAttribute:()=>'save-session'});
+  const open = element({getAttribute:()=>'open-session'});
+  const remove = element({getAttribute:()=>'remove-session'});
+  const nodes = new Map([['b-menu',element({querySelectorAll:()=>[save,open,remove]})], ['open-saved-tabs',open], ['remove-saved-tabs',remove]]);
+  const document = {body:{classList:{toggle(){}}}, addEventListener(){},
+    getElementById(id){if(id === 'b-menu-toggle') return null; if(!nodes.has(id)) nodes.set(id,element()); return nodes.get(id);}};
+  const messages = [];
+  const window = {ipc:{postMessage: value => messages.push(JSON.parse(value))}};
+  let confirmed = false;
+  vm.runInNewContext(script,{document,window,URL,confirm:()=>confirmed});
+  messages.shift();
+  window.setSessionAvailable(false);
+  assert.equal(open.disabled,true);
+  save.events.click();
+  assert.deepEqual(messages.pop(), {action:'save-session', replace:false});
+  window.setSessionAvailable(true);
+  assert.equal(open.disabled,false);
+  save.events.click();
+  remove.events.click();
+  assert.equal(messages.length,0);
+  confirmed = true;
+  save.events.click();
+  assert.deepEqual(messages.pop(), {action:'save-session', replace:true});
+  remove.events.click();
+  assert.deepEqual(messages.pop(), {action:'remove-session'});
+  open.events.click();
+  assert.deepEqual(messages.pop(), {action:'open-session'});
+});

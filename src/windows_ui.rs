@@ -13,9 +13,11 @@ use std::{
 use webview2_com::{
     AcceleratorKeyPressedEventHandler, AddScriptToExecuteOnDocumentCreatedCompletedHandler,
     ClearBrowsingDataCompletedHandler, DocumentTitleChangedEventHandler,
-    FaviconChangedEventHandler, FocusChangedEventHandler, Microsoft::Web::WebView2::Win32::*,
-    NavigationStartingEventHandler, NewWindowRequestedEventHandler, SourceChangedEventHandler,
-    WebResourceRequestedEventHandler, take_pwstr,
+    FaviconChangedEventHandler, FocusChangedEventHandler,
+    IsDocumentPlayingAudioChangedEventHandler, IsMutedChangedEventHandler,
+    Microsoft::Web::WebView2::Win32::*, NavigationStartingEventHandler,
+    NewWindowRequestedEventHandler, SourceChangedEventHandler, WebResourceRequestedEventHandler,
+    take_pwstr,
 };
 use windows::{
     Win32::{
@@ -251,6 +253,58 @@ pub fn page_metadata(view: &WebView) -> (String, String) {
         }
     }
     (take_pwstr(title), take_pwstr(icon))
+}
+
+// WebView2 8 adds per-view audio controls; older runtimes keep browsing working.
+pub fn audio_state(view: &WebView) -> Option<(bool, bool)> {
+    let core = core(view).ok()?.cast::<ICoreWebView2_8>().ok()?;
+    let mut muted = BOOL::default();
+    let mut playing = BOOL::default();
+    unsafe {
+        core.IsMuted(&mut muted).ok()?;
+        core.IsDocumentPlayingAudio(&mut playing).ok()?;
+    }
+    Some((muted.as_bool(), playing.as_bool()))
+}
+
+pub fn toggle_audio(view: &WebView) -> windows::core::Result<()> {
+    let core = core(view)?.cast::<ICoreWebView2_8>()?;
+    let mut muted = BOOL::default();
+    unsafe {
+        core.IsMuted(&mut muted)?;
+        core.SetIsMuted(!muted.as_bool())
+    }
+}
+
+pub fn install_audio_changed(
+    view: &WebView,
+    changed: impl Fn() + 'static,
+) -> windows::core::Result<()> {
+    let core = core(view)?;
+    let Ok(core) = core.cast::<ICoreWebView2_8>() else {
+        return Ok(());
+    };
+    let changed = Rc::new(changed);
+    let muted_changed = changed.clone();
+    let mut muted_token = EventRegistrationToken::default();
+    let mut audio_token = EventRegistrationToken::default();
+    unsafe {
+        core.add_IsMutedChanged(
+            &IsMutedChangedEventHandler::create(Box::new(move |_, _| {
+                muted_changed();
+                Ok(())
+            })),
+            &mut muted_token,
+        )?;
+        core.add_IsDocumentPlayingAudioChanged(
+            &IsDocumentPlayingAudioChangedEventHandler::create(Box::new(move |_, _| {
+                changed();
+                Ok(())
+            })),
+            &mut audio_token,
+        )?;
+    }
+    Ok(())
 }
 
 pub fn install_metadata_changed(
