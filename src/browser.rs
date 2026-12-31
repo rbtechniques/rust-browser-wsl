@@ -1,4 +1,5 @@
 use crate::{
+    downloads::{Download, escape, render_downloads},
     model::{Page, Preferences, web_url},
     windows_ui,
 };
@@ -33,7 +34,7 @@ struct Data {
     prefs: Preferences,
     history: Vec<String>,
     bookmarks: Vec<String>,
-    downloads: Vec<String>,
+    downloads: Vec<Download>,
 }
 
 struct Tab {
@@ -47,7 +48,7 @@ enum Action {
     Content(u64, String, Value),
     Loaded(u64),
     Popup(u64, String),
-    Download(String),
+    Download(String, Option<PathBuf>, bool),
     Cleared(bool),
     Status(String),
 }
@@ -57,6 +58,7 @@ struct Browser {
     tabs: Vec<Tab>,
     active: usize,
     next_id: u64,
+    next_download_id: u64,
     menu: bool,
     clearing: bool,
     data: Rc<RefCell<Data>>,
@@ -123,6 +125,7 @@ fn start() -> Result<()> {
         tabs: Vec::new(),
         active: 0,
         next_id: 1,
+        next_download_id: 1,
         menu: false,
         clearing: false,
         data,
@@ -210,19 +213,7 @@ impl Browser {
                 false
             })
             .with_download_completed_handler(move |url, path, success| {
-                let label = path
-                    .as_ref()
-                    .and_then(|path| path.file_name())
-                    .map(|name| name.to_string_lossy());
-                let status = if success {
-                    "Completed"
-                } else {
-                    "Did not complete"
-                };
-                let _ = download.send_event(Action::Download(format!(
-                    "{status}: {}",
-                    label.as_deref().unwrap_or(&url)
-                )));
+                let _ = download.send_event(Action::Download(url, path, success));
             })
             .build()?;
         let blocker_enabled = self.data.borrow().prefs.ad_blocker;
@@ -240,6 +231,9 @@ impl Browser {
     fn select(&mut self, index: usize) -> Result<()> {
         self.active = index;
         self.layout();
+        for (index, tab) in self.tabs.iter().enumerate() {
+            let _ = tab.view.set_visible(self.active == index);
+        }
         self.view().focus()?;
         self.sync_sidebar()
     }
@@ -247,12 +241,8 @@ impl Browser {
     fn layout(&self) {
         let (rail, content) = bounds(&self.window, self.menu);
         let _ = self.sidebar.set_bounds(rail);
-        for (index, tab) in self.tabs.iter().enumerate() {
-            let active = self.active == index;
-            if active {
-                let _ = tab.view.set_bounds(content);
-            }
-            let _ = tab.view.set_visible(active);
+        if let Some(tab) = self.tabs.get(self.active) {
+            let _ = tab.view.set_bounds(content);
         }
     }
 
@@ -359,6 +349,22 @@ impl Browser {
                         }
                     }
                     (Some(Page::Settings), "clear") => self.clear()?,
+                    (Some(Page::Downloads), "clear-downloads") => {
+                        self.data.borrow_mut().downloads.clear();
+                        self.refresh(Page::Downloads);
+                    }
+                    (Some(Page::Downloads), "show-download") => {
+                        let path = self
+                            .data
+                            .borrow()
+                            .downloads
+                            .iter()
+                            .find(|entry| Some(entry.id) == msg["id"].as_u64() && entry.success)
+                            .and_then(|entry| entry.path.clone());
+                        if let Some(path) = path {
+                            windows_ui::show_download_folder(&path)?;
+                        }
+                    }
                     (Some(Page::Settings), "default-browser") => {
                         let proxy = self.proxy.clone();
                         std::thread::spawn(move || {
@@ -389,8 +395,20 @@ impl Browser {
                 self.sync_sidebar()
             }
             Action::Popup(id, url) if self.tabs[self.active].id == id => self.open_tab(&url),
-            Action::Download(message) => {
-                self.data.borrow_mut().downloads.push(message);
+            Action::Download(url, path, success) => {
+                let label = path
+                    .as_ref()
+                    .and_then(|path| path.file_name())
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or(url);
+                let id = self.next_download_id;
+                self.next_download_id += 1;
+                self.data.borrow_mut().downloads.push(Download {
+                    id,
+                    label,
+                    path,
+                    success,
+                });
                 self.refresh(Page::Downloads);
                 Ok(())
             }
@@ -419,6 +437,12 @@ impl Browser {
             "set-menu" => self.set_menu(msg["open"].as_bool().unwrap_or(false)),
             "navigate" => self.navigate(msg["url"].as_str().unwrap_or(""))?,
             "new-tab" => self.open_tab(&Page::Home.url())?,
+            "duplicate-tab" => {
+                let url = self.view().url()?;
+                if Page::from_url(&url).is_some() || web_url(&url).is_some() {
+                    self.open_tab(&url)?;
+                }
+            }
             "switch-tab" | "close-tab" => {
                 if let Some(index) = self
                     .tabs
@@ -614,14 +638,6 @@ fn save_preferences(path: &Path, prefs: Preferences) -> Result<()> {
     Ok(())
 }
 
-fn escape(text: &str) -> String {
-    text.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&#39;")
-}
-
 fn render(page: Page, data: &Data) -> String {
     let theme = if data.prefs.dark_mode { "" } else { "light" };
     match page {
@@ -634,11 +650,11 @@ fn render(page: Page, data: &Data) -> String {
         Page::Settings => include_str!("settings.html")
             .replace("{{theme}}", theme)
             .replace("{{preferences}}", &json!(data.prefs).to_string()),
+        Page::Downloads => render_downloads(theme, &data.downloads),
         page => {
             let (heading, entries, empty) = match page {
                 Page::History => ("History", &data.history, "No browsing history yet."),
                 Page::Bookmarks => ("Bookmarks", &data.bookmarks, "No bookmarks yet."),
-                Page::Downloads => ("Downloads", &data.downloads, "No completed downloads yet."),
                 _ => unreachable!(),
             };
             let rows: String = entries
@@ -647,7 +663,7 @@ fn render(page: Page, data: &Data) -> String {
                 .take(200)
                 .map(|value| {
                     let safe = escape(value);
-                    if page != Page::Downloads && web_url(value).is_some() {
+                    if web_url(value).is_some() {
                         format!("<li><a href=\"{safe}\">{safe}</a></li>")
                     } else {
                         format!("<li>{safe}</li>")

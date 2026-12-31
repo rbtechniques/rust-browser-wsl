@@ -12,6 +12,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #rail{width:64px;flex:0 0 64px;height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0;background:#111115;border-right:1px solid #2a2a32;position:relative;z-index:2}
 .b-icon{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:#1d1d24;color:#d5d7de;border:1px solid #32323c;font-weight:700;font-size:14px;line-height:1;cursor:pointer;user-select:none}
 .b-icon:hover{background:#2a2a34;color:#fff;border-color:#5a5a68}
+.b-icon:focus-visible,.b-tab:focus-visible,#b-menu button:focus-visible{outline:2px solid #ff805f;outline-offset:2px}
 .b-icon:active{background:#1a1a20}
 #b-logo{background:linear-gradient(135deg,#ff7a54,#fb542b);color:#fff;border-color:#fb542b;font-size:15px;box-shadow:0 6px 18px rgba(251,84,43,.25)}
 .b-sep{width:28px;height:1px;background:#2a2a32;margin:4px 0;flex:0 0 1px}
@@ -31,7 +32,9 @@ body.menu-open #drawer{display:block}
 #b-menu button.danger:hover{background:#3a2222;color:#ffb4a8}
 
 #drawer form:not([hidden]){display:flex;gap:5px;margin-bottom:8px}
-#drawer input{min-width:0;width:100%;padding:6px}
+#drawer input{min-width:0;width:100%;padding:9px;border:1px solid #454552;border-radius:8px;background:#202027;color:inherit;font:inherit}
+#drawer form button{border:1px solid #454552;border-radius:8px;background:#2a2a34;color:inherit;padding:0 12px;cursor:pointer}
+.light #drawer input,.light #drawer form button{background:#fff;border-color:#d4d4df}
 #status:empty{display:none}
 body.light{color-scheme:light;color:#24242b;background:#fff}
 .light #rail,.light #drawer{background:#f4f4f8;border-color:#dedee6}
@@ -51,6 +54,7 @@ body.light{color-scheme:light;color:#24242b;background:#fff}
     <div id="b-tabs"></div>
     <div class="b-sep"></div>
     <button type="button" class="b-icon" id="b-newtab" title="New tab">+</button>
+    <button type="button" class="b-icon" id="b-downloads" title="Downloads" aria-label="Downloads">&#8595;</button>
     <button type="button" class="b-icon" id="b-menu-toggle" title="Menu" aria-controls="drawer" aria-expanded="false">&#9776;</button>
   </div>
   <aside id="drawer">
@@ -61,6 +65,7 @@ body.light{color-scheme:light;color:#24242b;background:#fff}
     <div id="b-menu">
       <button data-action="settings">Settings</button>
       <button data-action="find">Find in page</button>
+      <button data-action="duplicate-tab">Duplicate tab</button>
       <button data-action="bookmark">Bookmark this page</button>
       <button data-action="bookmarks">Bookmarks</button>
       <button data-action="history">History</button>
@@ -104,6 +109,7 @@ body.light{color-scheme:light;color:#24242b;background:#fff}
   bind('b-forward', function() { post('forward'); });
   bind('b-reload', function() { post('reload'); });
   bind('b-newtab', function() { post('new-tab'); });
+  bind('b-downloads', function() { if (menuOpen) setMenu(false); post('downloads'); });
   bind('b-menu-toggle', function(e) { e.stopPropagation(); setMenu(!menuOpen); });
 
   var menu = byId('b-menu');
