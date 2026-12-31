@@ -56,7 +56,13 @@ cargo run
 
 <!-- coderabbit-ai-generated-section:v1:66963f17248f88bb8d0eb4ed0970406fd17514486ff47ebe31c33b0d29693471 -->
 
-- In Settings, choose a search engine, switch between the dashboard and the search-only new tab page, or change the theme for Bishnoi pages.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9cfc18169a0f83c794221301877370284e08e8362d06f0e1e57727a6ead51327 -->
+
+- In Settings, choose a search engine or switch between the dashboard and the search-only new tab page. Bishnoi pages use a black glass theme.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - In Settings, install unpacked extensions from a local folder and open YouTube with extensions. These tabs use a separate profile and sign-in. WebView2 does not support store installation or extension toolbar popups; leave the unpacked folder in place after installation.
 
 <!-- /coderabbit-ai-generated:v1 -->

@@ -12,7 +12,7 @@
             try {
                 bar = document.createElement('div');
                 bar.id = '__bishnoi_loading_bar__';
-                bar.style.cssText = 'position:fixed;left:0;top:0;height:3px;width:0%;background:#fb542b;box-shadow:0 0 10px rgba(251,84,43,.85);z-index:2147483647;pointer-events:none;opacity:0;transition:width .18s ease,opacity .25s ease;';
+                bar.style.cssText = 'position:fixed;left:0;top:0;height:3px;width:0%;background:#bdbdbd;box-shadow:0 0 10px rgba(255,255,255,.45);z-index:2147483647;pointer-events:none;opacity:0;transition:width .18s ease,opacity .25s ease;';
                 host.appendChild(bar);
             } catch (_) { bar = null; }
             return bar;
