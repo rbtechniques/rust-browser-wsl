@@ -13,11 +13,12 @@ pub(crate) fn render_library(
         let title = if history { url.as_str() } else { titles.get(index).filter(|title| !title.trim().is_empty()).map(String::as_str).unwrap_or(url) };
         let safe_title = escape(title);
         let label = if web_url(url).is_some() {
-            format!("<a href=\"{safe}\">{safe_title}</a>")
+            format!("<a href=\"{safe}\" data-open-index=\"{index}\" data-url=\"{safe}\">{safe_title}</a>")
         } else { safe_title.clone() };
         let address = if title != url { format!("<small>{safe}</small>") } else { String::new() };
         let rename = if history { String::new() } else { format!("<button type=\"button\" data-rename-index=\"{index}\" data-url=\"{safe}\" data-title=\"{safe_title}\" aria-label=\"Rename {safe_title}\">Rename</button>") };
-        format!("<li data-entry><span>{label}{address}</span><div class=\"entry-actions\">{rename}<button type=\"button\" data-index=\"{index}\" data-url=\"{safe}\" aria-label=\"Remove {safe_title}\">Remove</button></div></li>")
+        let open = if web_url(url).is_some() { format!("<button type=\"button\" data-open-index=\"{index}\" data-url=\"{safe}\" aria-label=\"Open {safe_title} in new tab\">New tab</button>") } else { String::new() };
+        format!("<li data-entry><span>{label}{address}</span><div class=\"entry-actions\">{open}{rename}<button type=\"button\" data-index=\"{index}\" data-url=\"{safe}\" aria-label=\"Remove {safe_title}\">Remove</button></div></li>")
     }).collect();
     include_str!("library.html")
         .replace("{{theme}}", theme)
@@ -32,6 +33,10 @@ pub(crate) fn render_library(
         )
         .replace("{{kind}}", if history { "history" } else { "bookmarks" })
         .replace("{{rows}}", &rows)
+}
+
+pub(crate) fn entry_can_open(entries: &[String], index: usize, expected: &str) -> bool {
+    entries.get(index).is_some_and(|url| url == expected) && web_url(expected).is_some()
 }
 
 // The URL guards against an outdated page deleting a different entry after a list change.
@@ -55,6 +60,16 @@ mod tests {
         assert_eq!(entries, ["a", "b"]);
     }
     #[test]
+    fn opening_checks_current_entry_and_web_address() {
+        let entries = vec!["https://one.example/".into(), "file:///private".into()];
+        assert!(entry_can_open(&entries, 0, "https://one.example/"));
+        assert!(!entry_can_open(&entries, 1, "https://one.example/"));
+        assert!(!entry_can_open(&entries, 1, "file:///private"));
+        assert!(!entry_can_open(&entries, 2, "https://one.example/"));
+        let html = render_library("", true, &["file:///private".into()], &[]);
+        assert!(!html.contains("data-open-index="));
+    }
+    #[test]
     fn bookmarks_render_escaped_titles_and_addresses() {
         let html = render_library(
             "",
@@ -65,6 +80,7 @@ mod tests {
         assert!(html.contains("A &lt;script&gt; &amp; &quot;title&quot;"));
         assert!(html.contains("https://example.com/?x=1&amp;y=2"));
         assert!(html.contains("data-rename-index=\"0\""));
+        assert!(html.contains("data-open-index=\"0\""));
         assert!(!html.contains("<script> &"));
     }
     #[test]

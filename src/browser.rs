@@ -1,11 +1,11 @@
 use crate::{
     adblock,
     closed_tabs::{ClosedTab, ClosedTabs},
-    downloads::{Download, render_downloads},
+    downloads::{Download, remove_download, render_downloads},
     extensions,
     keyboard::ShortcutKey,
     layout,
-    library::{remove_entry, render_library},
+    library::{entry_can_open, remove_entry, render_library},
     model::{Page, Preferences, extension_browsing_url_allowed, toolbar_action_allowed, web_url},
     saved::{Saved, Shortcut},
     session::SavedSession,
@@ -321,6 +321,15 @@ impl Browser {
     }
 
     fn open_tab_mode(&mut self, url: &str, extension_mode: bool) -> Result<()> {
+        self.open_tab_with_activation(url, extension_mode, true)
+    }
+
+    fn open_tab_with_activation(
+        &mut self,
+        url: &str,
+        extension_mode: bool,
+        activate: bool,
+    ) -> Result<()> {
         let id = self.next_id;
         self.next_id += 1;
         let ipc = self.proxy.clone();
@@ -453,7 +462,11 @@ impl Browser {
             pinned: false,
             zoom: 1.0,
         });
-        self.select(self.tabs.len() - 1)?;
+        if activate {
+            self.select(self.tabs.len() - 1)?;
+        } else {
+            self.sync_sidebar()?;
+        }
         Ok(())
     }
 
@@ -546,11 +559,13 @@ impl Browser {
     }
 
     fn sync_sidebar(&self) -> Result<()> {
+        let snapshots = self.tab_snapshots();
         let tabs: Vec<_> = self
             .tabs
             .iter()
-            .map(|tab| {
-                let url = tab.view.url().ok().unwrap_or_default();
+            .zip(&snapshots)
+            .map(|(tab, snapshot)| {
+                let url = snapshot.url.clone();
                 let (page_title, favicon) = windows_ui::page_metadata(&tab.view);
                 let (url, title) = if let Some(page) = Page::from_url(&url) {
                     let title = match page {
@@ -605,6 +620,9 @@ impl Browser {
         let script = format!("window.updateTabs?.({},{})", json!(tabs), self.active);
         self.sidebar.evaluate_script(&script)?;
         self.menu_view.evaluate_script(&script)?;
+        let duplicates = tab_order::duplicate_tabs(&snapshots, self.tabs[self.active].id);
+        self.menu_view
+            .evaluate_script(&format!("window.setDuplicateTabs?.({})", json!(duplicates)))?;
         let closed: Vec<_> = self.closed_tabs.newest_first().map(|tab| {
             let display_url = Page::from_url(&tab.url)
                 .map(|page| format!("bishnoi://{}", page.name()))
@@ -617,6 +635,18 @@ impl Browser {
         self.menu_view
             .evaluate_script(&format!("window.setSessionAvailable?.({available})"))?;
         Ok(())
+    }
+
+    fn tab_snapshots(&self) -> Vec<tab_order::TabSnapshot> {
+        self.tabs
+            .iter()
+            .map(|tab| tab_order::TabSnapshot {
+                id: tab.id,
+                url: tab.view.url().unwrap_or_default(),
+                extension_mode: tab.extension_mode,
+                pinned: tab.pinned,
+            })
+            .collect()
     }
 
     fn status(&mut self, message: &str) {
@@ -809,6 +839,29 @@ impl Browser {
                         self.open_tab_mode("https://www.youtube.com/", true)?;
                     }
 
+                    (Some(page @ (Page::History | Page::Bookmarks)), "open-entry") => {
+                        let index = msg["index"].as_u64().and_then(|n| usize::try_from(n).ok());
+                        let url = msg["url"].as_str();
+                        if let (Some(index), Some(url)) = (index, url) {
+                            let data = self.data.borrow();
+                            let entries = if page == Page::History {
+                                &data.history
+                            } else {
+                                &data.saved.bookmarks
+                            };
+                            let allowed = entry_can_open(entries, index, url);
+                            drop(data);
+                            if allowed {
+                                self.open_tab_with_activation(
+                                    url,
+                                    false,
+                                    msg["background"].as_bool() != Some(true),
+                                )?;
+                            } else {
+                                self.refresh(page);
+                            }
+                        }
+                    }
                     (Some(page @ (Page::History | Page::Bookmarks)), "remove-entry") => {
                         if let (Some(index), Some(url)) = (
                             msg["index"].as_u64().and_then(|n| usize::try_from(n).ok()),
@@ -852,6 +905,12 @@ impl Browser {
                     }
                     (Some(Page::Downloads), "clear-downloads") => {
                         self.data.borrow_mut().downloads.clear();
+                        self.refresh(Page::Downloads);
+                    }
+                    (Some(Page::Downloads), "remove-download") => {
+                        if let Some(id) = msg["id"].as_u64() {
+                            remove_download(&mut self.data.borrow_mut().downloads, id);
+                        }
                         self.refresh(Page::Downloads);
                     }
                     (Some(Page::Downloads), "show-download") => {
@@ -1226,6 +1285,35 @@ impl Browser {
             "clear-closed-tabs" => {
                 self.closed_tabs.clear();
                 self.sync_sidebar()?;
+            }
+            "close-duplicate-tabs" => {
+                let proposed = serde_json::from_value::<Vec<tab_order::TabSnapshot>>(
+                    msg["candidates"].clone(),
+                );
+                let current =
+                    tab_order::duplicate_tabs(&self.tab_snapshots(), self.tabs[self.active].id);
+                if current.is_empty() || proposed.ok().as_ref() != Some(&current) {
+                    self.sync_sidebar()?;
+                    self.status("Tabs changed. Review duplicates and try again.");
+                } else {
+                    let mut changed = false;
+                    for candidate in current.iter().rev() {
+                        if let Some(index) = self.tabs.iter().position(|tab| {
+                            tab.id == candidate.id
+                                && !tab.pinned
+                                && tab.extension_mode == candidate.extension_mode
+                                && tab.view.url().ok().as_deref() == Some(candidate.url.as_str())
+                        }) && index != self.active
+                        {
+                            self.close_tab(index)?;
+                        } else {
+                            changed = true;
+                        }
+                    }
+                    if changed {
+                        self.status("Some tabs changed and were not closed.");
+                    }
+                }
             }
             "close-other-tabs" => {
                 let active_id = self.tabs[self.active].id;

@@ -9,16 +9,37 @@ function library(kind) {
   function element(extra = {}) { return {events: {}, hidden: false, addEventListener(name, fn) { this.events[name] = fn; }, ...extra}; }
   const rows = ['First title https://one.example/', 'Second title https://two.example/'].map(text => element({querySelector: () => ({textContent:text})}));
   const button = element({dataset:{index:'1', url:'https://two.example/'}});
+  const open = element({tagName:'BUTTON', dataset:{openIndex:'1', url:'https://two.example/'}});
+  const link = element({tagName:'A', dataset:{openIndex:'1', url:'https://two.example/'}});
   const rename = element({dataset:{renameIndex:'1', url:'https://two.example/', title:'Example title'}});
   const elements = {filter:element({value:''}), empty:element(), 'clear-history':element(), 'bookmark-editor':element(), 'bookmark-name':element({value:'', focus(){}}), 'edit-error':element(), 'cancel-edit':element()};
-  const document = {getElementById: id => elements[id], querySelectorAll: selector => selector === '[data-entry]' ? rows : selector === '[data-rename-index]' ? [rename] : [button]};
+  const document = {getElementById: id => elements[id], querySelectorAll: selector => selector === '[data-entry]' ? rows : selector === '[data-rename-index]' ? [rename] : selector === '[data-open-index]' ? [open,link] : [button]};
   const messages = [];
   let reloads = 0;
   const window = {ipc:{postMessage: data => messages.push(JSON.parse(data))}, location:{reload() { reloads++; }}};
   let confirmed = true;
   vm.runInNewContext(script, {document, window, confirm: () => confirmed});
-  return {rows, button, rename, elements, messages, window, reloadCount: () => reloads, cancel: () => { confirmed = false; }};
+  return {rows, button, open, link, rename, elements, messages, window, reloadCount: () => reloads, cancel: () => { confirmed = false; }};
 }
+
+test('open actions preserve normal links and support background tabs', () => {
+  for (const kind of ['bookmarks','history']) {
+    const {open,link,messages} = library(kind);
+    open.events.click();
+    assert.deepEqual(messages.pop(), {action:'open-entry',index:1,url:'https://two.example/',background:false});
+    let prevented = false;
+    link.events.click({ctrlKey:false,metaKey:false,preventDefault(){prevented=true;}});
+    assert.equal(prevented,false);
+    assert.equal(messages.length,0);
+    link.events.click({ctrlKey:true,shiftKey:false,preventDefault(){prevented=true;}});
+    assert.equal(prevented,true);
+    assert.deepEqual(messages.pop(), {action:'open-entry',index:1,url:'https://two.example/',background:true});
+    link.events.auxclick({button:1,shiftKey:true,preventDefault(){}});
+    assert.deepEqual(messages.pop(), {action:'open-entry',index:1,url:'https://two.example/',background:false});
+    link.events.auxclick({button:1,shiftKey:false,preventDefault(){}});
+    assert.deepEqual(messages.pop(), {action:'open-entry',index:1,url:'https://two.example/',background:true});
+  }
+});
 
 test('library filters addresses and removes the selected entry', () => {
   const {rows, button, elements, messages} = library('bookmarks');

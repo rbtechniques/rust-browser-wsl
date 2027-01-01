@@ -75,6 +75,36 @@ pub fn set_pinned<T>(
 mod tests {
     use super::*;
     #[test]
+    fn duplicates_preserve_active_pinned_and_separate_profiles() {
+        let tab = |id, url: &str, extension_mode, pinned| TabSnapshot {
+            id,
+            url: url.into(),
+            extension_mode,
+            pinned,
+        };
+        let tabs = vec![
+            tab(1, "https://a.example/", false, false),
+            tab(2, "https://a.example/", false, true),
+            tab(3, "https://a.example/", false, false),
+            tab(4, "https://a.example/", true, false),
+            tab(5, "https://a.example/", true, false),
+            tab(6, "https://b.example/", false, false),
+            tab(7, "https://b.example/", false, false),
+            tab(8, "https://b.example/#part", false, false),
+            tab(9, "http://bishnoi.ui.invalid/new-tab", false, false),
+            tab(10, "http://bishnoi.ui.invalid/new-tab", false, false),
+        ];
+        let ids = |active| {
+            duplicate_tabs(&tabs, active)
+                .into_iter()
+                .map(|tab| tab.id)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(ids(3), [1, 5, 7]);
+        assert_eq!(ids(7), [1, 3, 5, 6]);
+        assert_eq!(ids(4), [1, 3, 5, 7]);
+    }
+    #[test]
     fn every_move_keeps_the_active_tab_and_requested_order() {
         for from in 0..4 {
             for target in 0..4 {
@@ -157,4 +187,30 @@ mod tests {
             assert_eq!(tabs, [0, 1, 2]);
         }
     }
+}
+use crate::model::web_url;
+use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TabSnapshot {
+    pub id: u64,
+    pub url: String,
+    pub extension_mode: bool,
+    pub pinned: bool,
+}
+
+/// Return ordinary duplicate web tabs, keeping the active and all pinned tabs.
+pub fn duplicate_tabs(tabs: &[TabSnapshot], active_id: u64) -> Vec<TabSnapshot> {
+    let mut seen = HashSet::new();
+    for tab in tabs.iter().filter(|tab| tab.id == active_id || tab.pinned) {
+        if web_url(&tab.url).is_some() {
+            seen.insert((tab.url.as_str(), tab.extension_mode));
+        }
+    }
+    tabs.iter()
+        .filter(|tab| tab.id != active_id && !tab.pinned && web_url(&tab.url).is_some())
+        .filter(|tab| !seen.insert((tab.url.as_str(), tab.extension_mode)))
+        .cloned()
+        .collect()
 }
