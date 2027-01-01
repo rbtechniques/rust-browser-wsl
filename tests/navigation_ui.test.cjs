@@ -25,9 +25,11 @@ function page(path) {
     },
   };
   const messages = [];
+  const timers = new Map();
+  let nextTimer = 0;
   const window = { ipc: { postMessage: value => messages.push(JSON.parse(value)) } };
-  vm.runInNewContext(script, { window, document, setTimeout: () => 1, clearTimeout() {} });
-  return { document, window, messages, element: id => document.getElementById(id) };
+  vm.runInNewContext(script, { window, document, setTimeout: fn => {const id=++nextTimer; timers.set(id,fn); return id;}, clearTimeout: id => timers.delete(id) });
+  return { document, window, messages, element: id => document.getElementById(id), runTimers() {const queued=[...timers.values()]; timers.clear(); queued.forEach(fn=>fn());} };
 }
 
 function enter(element) {
@@ -99,12 +101,40 @@ test('find controls send the query and requested direction', () => {
   const input = element('find-input');
   input.value = 'example';
   element('find-form').events.submit({ preventDefault() {} });
-  assert.deepEqual(messages.pop(), { action: 'find', query: 'example', backward: false });
+  assert.deepEqual(messages.pop(), { action: 'find', query: 'example', backward: false, requestId:1 });
   element('find-previous').events.click();
-  assert.deepEqual(messages.pop(), { action: 'find', query: 'example', backward: true });
+  assert.deepEqual(messages.pop(), { action: 'find', query: 'example', backward: true, requestId:2 });
   input.value = '  ';
   element('find-previous').events.click();
   assert.equal(messages.length, 0);
+});
+
+test('find searches while typing and ignores outdated results', () => {
+  const {window,element,messages,runTimers} = page('src/sidebar.html');
+  messages.shift();
+  window.setMenuOpen(true);
+  window.openFind();
+  const input = element('find-input');
+  const status = element('find-result');
+  input.value='old'; input.events.input.call(input);
+  input.value='new'; input.events.input.call(input);
+  runTimers();
+  const request=messages.pop();
+  assert.equal(request.query,'new');
+  assert.equal(request.backward,false);
+  window.setFindResult(request.requestId-1,'old',[1,4]);
+  assert.equal(status.textContent,'Searching…');
+  window.setFindResult(request.requestId,'new',[2,4]);
+  assert.equal(status.textContent,'2 of 4');
+  input.events.keydown({key:'Enter',shiftKey:true,preventDefault(){}});
+  const previous=messages.pop();
+  assert.equal(previous.backward,true);
+  window.setFindResult(previous.requestId,'new',[0,0]);
+  assert.equal(status.textContent,'No matches');
+  input.value=''; input.events.input.call(input);
+  assert.equal(status.textContent,'');
+  window.setFindResult(previous.requestId,'new',[1,1]);
+  assert.equal(status.textContent,'');
 });
 
 

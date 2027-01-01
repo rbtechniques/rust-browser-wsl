@@ -131,7 +131,13 @@ cargo run
 
 <!-- coderabbit-ai-generated-section:v1:2fa84171b06825a52a6ae092d79f6f3e96f3739530f63328b92741038df31aac -->
 
-- Open the menu for Settings, History, Bookmarks, Downloads, page commands, and a list of keyboard shortcuts. Use Ctrl+L for the address bar, Ctrl+T/W to open/close a tab, Ctrl+Shift+T to reopen a tab, Ctrl+Tab or Ctrl+Shift+Tab to switch tabs, Ctrl+F to find, and Ctrl+R or F5 to reload. Ctrl+D bookmarks, Ctrl+H opens history, Ctrl+J opens downloads, and Alt+Left/Right navigates back/forward. Ctrl+1–8 selects a tab by its current position (including pinned tabs), Ctrl+9 selects the last tab, and Ctrl+Page Up/Down switches to the previous/next tab. Use Ctrl++ or Ctrl+- to change the current tab’s zoom and Ctrl+0 to reset it; the numeric keypad also works.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4f0102b5209adf4a894f9af369d9ca3872ce5e5e7a8f0396f9bfbee41b7dd4c5 -->
+
+- Open the menu for Settings, History, Bookmarks, Downloads, page commands, and a list of keyboard shortcuts. Use Ctrl+L for the address bar, Ctrl+T/W to open/close a tab, Ctrl+Shift+T to reopen a tab, Ctrl+Tab or Ctrl+Shift+Tab to switch tabs, Ctrl+F to find, and Ctrl+R or F5 to reload. Ctrl+D bookmarks, Ctrl+H opens history, Ctrl+J opens downloads, and Alt+Left/Right navigates back/forward. Ctrl+1–8 selects a tab by its current position (including pinned tabs), Ctrl+9 selects the last tab, and Ctrl+Page Up/Down switches to the previous/next tab. Use Ctrl++ or Ctrl+- to change the current tab’s zoom and Ctrl+0 to reset it; the numeric keypad also works. Find searches while you type and shows the match count; use Enter or Shift+Enter to move between matches. It searches visible text in the current document, so text split across elements or in frames may not match.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

@@ -1,8 +1,8 @@
 function (query, backward) {
     const root = document.body;
-    if (!root) return;
+    if (!root || !query) return { index: 0, total: 0 };
     const selection = window.getSelection();
-    if (!selection) return;
+    if (!selection) return { index: 0, total: 0 };
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
         acceptNode(node) {
             const parent = node.parentElement;
@@ -23,7 +23,7 @@ function (query, backward) {
     }
     if (!matches.length) {
         selection.removeAllRanges();
-        return;
+        return { index: 0, total: 0 };
     }
     const current = matches.findIndex(({ node, start }) =>
         node === selection.anchorNode && start === selection.anchorOffset && selection.toString().toLowerCase() === needle);
@@ -37,4 +37,5 @@ function (query, backward) {
     selection.removeAllRanges();
     selection.addRange(range);
     node.parentElement.scrollIntoView({ block: 'center', inline: 'nearest' });
+    return { index: next + 1, total: matches.length };
 }
