@@ -68,6 +68,13 @@ enum Action {
     DismissMenu,
     Content(u64, String, Value),
     Loaded(u64),
+    FindResult {
+        tab_id: u64,
+        url: String,
+        request_id: u64,
+        query: String,
+        result: String,
+    },
     SourceChanged,
     Popup(u64, String),
     Download(String, Option<PathBuf>, bool),
@@ -874,6 +881,32 @@ impl Browser {
                 Ok(())
             }
             Action::SourceChanged => self.sync_sidebar(),
+            Action::FindResult {
+                tab_id,
+                url,
+                request_id,
+                query,
+                result,
+            } => {
+                if self.tabs.get(self.active).is_some_and(|tab| {
+                    tab.id == tab_id && tab.view.url().ok().as_deref() == Some(url.as_str())
+                }) {
+                    let parsed = serde_json::from_str::<Value>(&result).ok();
+                    let counts = parsed.as_ref().and_then(|value| {
+                        let index = value["index"].as_u64()?;
+                        let total = value["total"].as_u64()?;
+                        ((total == 0 && index == 0) || (total > 0 && index > 0 && index <= total))
+                            .then_some((index, total))
+                    });
+                    self.menu_view.evaluate_script(&format!(
+                        "window.setFindResult?.({},{},{})",
+                        json!(request_id),
+                        json!(query),
+                        json!(counts)
+                    ))?;
+                }
+                Ok(())
+            }
             Action::Loaded(id) => {
                 if let Some(url) = self
                     .tabs
@@ -1312,12 +1345,28 @@ impl Browser {
             "print" => self.view().print()?,
             "find" => {
                 if let Some(query) = msg["query"].as_str().filter(|q| !q.trim().is_empty()) {
-                    self.view().evaluate_script(&format!(
-                        "({})({},{})",
-                        include_str!("find.js"),
-                        json!(query),
-                        msg["backward"].as_bool().unwrap_or(false)
-                    ))?;
+                    let request_id = msg["requestId"].as_u64().unwrap_or(0);
+                    let tab_id = self.tabs[self.active].id;
+                    let url = self.view().url()?;
+                    let query = query.to_owned();
+                    let proxy = self.proxy.clone();
+                    self.view().evaluate_script_with_callback(
+                        &format!(
+                            "({})({},{})",
+                            include_str!("find.js"),
+                            json!(query),
+                            msg["backward"].as_bool().unwrap_or(false)
+                        ),
+                        move |result| {
+                            let _ = proxy.send_event(Action::FindResult {
+                                tab_id,
+                                url: url.clone(),
+                                request_id,
+                                query: query.clone(),
+                                result,
+                            });
+                        },
+                    )?;
                 }
             }
             "fullscreen" => self.window.set_fullscreen(

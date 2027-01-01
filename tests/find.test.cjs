@@ -38,9 +38,12 @@ function findFixture(text) {
 
 test('find navigates forward and backward, wrapping at both ends', () => {
   const { find, selection } = findFixture('one two ONE');
-  find('one', false);
+  let result = find('one', false);
+  assert.equal(result.index, 1);
+  assert.equal(result.total, 2);
   assert.equal(selection.anchorOffset, 0);
-  find('one', false);
+  result = find('one', false);
+  assert.equal(result.index, 2);
   assert.equal(selection.anchorOffset, 8);
   find('one', false);
   assert.equal(selection.anchorOffset, 0);
@@ -48,7 +51,9 @@ test('find navigates forward and backward, wrapping at both ends', () => {
   assert.equal(selection.anchorOffset, 8);
   find('one', true);
   assert.equal(selection.anchorOffset, 0);
-  find('missing', true);
+  result = find('missing', true);
+  assert.equal(result.index, 0);
+  assert.equal(result.total, 0);
   assert.equal(selection.anchorNode, null);
   find('one', true);
   assert.equal(selection.anchorOffset, 8);
