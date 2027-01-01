@@ -5,16 +5,51 @@
 
 body{background:radial-gradient(ellipse 75% 45% at 50% -15%,#29223d,transparent 72%),#0d0d12;color:#f5f5f8;font-family:'Segoe UI',system-ui,sans-serif}h1{font-weight:650;letter-spacing:-.04em}p{color:#aaa9b7}button,.badge{background:#252430;color:#e9e7f1;border:1px solid rgba(255,255,255,.1);border-radius:10px;font-family:inherit;font-weight:600}button:hover{background:#343240;border-color:rgba(255,255,255,.18)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #c1b5ff;outline-offset:2px}
 main{max-width:820px;padding:56px 28px 80px}h1{font-size:38px}header p{font-size:14px;margin:9px 0 0}header{margin-bottom:30px}li{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.09);box-shadow:none;border-radius:15px}button{padding:10px 14px;font-size:13px}li span{color:#aaa9b7}a{color:#ded8fa}a:hover{color:#fff}@media(max-width:560px){main{padding:38px 20px}li{align-items:flex-start;flex-wrap:wrap}}
+[hidden]{display:none!important}.filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.filters input,.filters select{min-height:42px;padding:9px 12px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:#1c1b26;color:inherit;font:inherit;font-size:14px}.filters input{flex:1 1 220px;min-width:0}.filters select{flex:0 1 auto}#result-count{font-size:12px;margin:12px 0 0}.download-info{flex:1}.download-actions{display:flex;gap:8px;flex-wrap:wrap}.download-actions button{white-space:nowrap}#no-results{padding:16px 0}
 </style></head><body class="{{theme}}"><main>
-<header><div><h1>Downloads</h1><p>Files downloaded during this session</p></div><button type="button" id="clear">Clear list</button></header>
+<header><div><h1>Downloads</h1><p>Files from this session · up to 200 shown</p></div><button type="button" id="clear">Clear list</button></header>
+<div class="filters"><input id="filter" type="search" aria-label="Search downloads" placeholder="Search downloads"><select id="status-filter" aria-label="Filter downloads by status"><option value="all">All downloads</option><option value="completed">Completed</option><option value="incomplete">Did not complete</option></select></div>
+<p id="result-count" role="status" aria-live="polite"></p>
+<p id="no-results" hidden>No downloads match your filters.</p>
 {{content}}
 </main><script>
+(function() {
+var search = document.getElementById('filter');
+var status = document.getElementById('status-filter');
+var rows = Array.from(document.querySelectorAll('[data-download]'));
+var storageKey = 'bishnoi.downloads.filter.v1';
+try {
+  var saved = JSON.parse(window.sessionStorage.getItem(storageKey) || 'null');
+  if (saved && typeof saved.query === 'string') search.value = saved.query;
+  if (saved && ['all','completed','incomplete'].includes(saved.status)) status.value = saved.status;
+} catch (_) {}
+function filter() {
+  var query = search.value.trim().toLowerCase();
+  var visible = 0;
+  rows.forEach(function(row) {
+    var name = row.querySelector('strong').textContent.toLowerCase();
+    row.hidden = !name.includes(query) || (status.value !== 'all' && row.dataset.state !== status.value);
+    if (!row.hidden) visible++;
+  });
+  document.getElementById('result-count').textContent = visible + (visible === 1 ? ' download shown' : ' downloads shown');
+  document.getElementById('no-results').hidden = rows.length === 0 || visible > 0;
+  try { window.sessionStorage.setItem(storageKey, JSON.stringify({query:search.value,status:status.value})); } catch (_) {}
+}
+search.addEventListener('input', filter);
+status.addEventListener('change', filter);
+filter();
 document.getElementById('clear').addEventListener('click', function() {
   window.ipc.postMessage(JSON.stringify({action:'clear-downloads'}));
 });
-document.querySelectorAll('[data-id]').forEach(function(button) {
+document.querySelectorAll('[data-show-id]').forEach(function(button) {
   button.addEventListener('click', function() {
-    window.ipc.postMessage(JSON.stringify({action:'show-download', id:Number(button.dataset.id)}));
+    window.ipc.postMessage(JSON.stringify({action:'show-download', id:Number(button.dataset.showId)}));
   });
 });
+document.querySelectorAll('[data-remove-id]').forEach(function(button) {
+  button.addEventListener('click', function() {
+    window.ipc.postMessage(JSON.stringify({action:'remove-download', id:Number(button.dataset.removeId)}));
+  });
+});
+})();
 </script></body></html>

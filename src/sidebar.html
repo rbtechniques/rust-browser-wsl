@@ -57,6 +57,7 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
       <button data-action="next-tab">Next tab</button>
       <button data-action="close-other-tabs">Close other tabs</button>
       <button data-action="close-tabs-right">Close tabs below</button>
+      <button data-action="close-duplicate-tabs" id="close-duplicate-tabs" title="Keep the active tab and pinned tabs" disabled>Close duplicate tabs</button>
       <div class="menu-group">Page</div>
       <div class="zoom-row"><span>Zoom</span><button type="button" data-action="zoom-out" aria-label="Zoom out" title="Zoom out (Ctrl+-)">−</button><button type="button" data-action="zoom" id="zoom-value" aria-label="Reset zoom" title="Reset zoom (Ctrl+0)">100%</button><button type="button" data-action="zoom-in" aria-label="Zoom in" title="Zoom in (Ctrl++)">+</button><button type="button" data-action="fullscreen" aria-label="Toggle fullscreen">⛶</button></div>
       <button data-action="print" data-key="Ctrl+P">Print</button>
@@ -113,6 +114,13 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
   }
   var menuOpen = false;
   var sessionAvailable = false;
+  var duplicateTabs = [];
+  window.setDuplicateTabs = function(tabs) {
+    duplicateTabs = tabs;
+    var button = byId('close-duplicate-tabs');
+    button.disabled = tabs.length === 0;
+    button.textContent = 'Close duplicate tabs' + (tabs.length ? ' (' + tabs.length + ')' : '');
+  };
   window.setSessionAvailable = function(available) {
     sessionAvailable = !!available;
     byId('open-saved-tabs').disabled = !sessionAvailable;
@@ -184,8 +192,14 @@ body.menu-mode{background:#191919}body.menu-mode #app{display:block}body.menu-mo
         if (action === 'clear' && !confirm('Clear browsing history, cookies, and cached data?')) return;
         if (action === 'save-session' && sessionAvailable && !confirm('Replace your previously saved tabs?')) return;
         if (action === 'remove-session' && !confirm('Remove your saved tabs from this device?')) return;
+        var payload;
+        if (action === 'close-duplicate-tabs') {
+          var candidates = duplicateTabs.slice();
+          if (!candidates.length || !confirm('Close ' + candidates.length + ' duplicate tab' + (candidates.length === 1 ? '' : 's') + '? The active tab and pinned tabs will stay open. Unsaved page changes may be lost.')) return;
+          payload = {candidates:candidates};
+        }
         if (menuOpen && !['clear', 'zoom', 'zoom-in', 'zoom-out'].includes(action)) setMenu(false);
-        if (action) post(action, action === 'save-session' ? {replace:sessionAvailable} : undefined);
+        if (action) post(action, action === 'save-session' ? {replace:sessionAvailable} : payload);
       });
     });
   }

@@ -156,7 +156,13 @@ cargo run
 
 <!-- coderabbit-ai-generated-section:v1:5f7eccbf44827a5a703d99007e5ca9330b470c3f53222c4e948b2bc7bea6d74b -->
 
-- Use **Recently closed** in the menu to choose from up to 20 tabs closed in this session, or use Ctrl+Shift+T to reopen the latest. Clear the recently closed list from the same menu. Reopening restores the address, profile, and pinned state, not the tab's navigation history. The menu also switches tabs, closes other tabs or tabs below the current tab, and changes zoom. Use **Save open tabs** to keep up to 50 tab addresses, profiles, and pinned states on this device, **Open saved tabs** to add them to the current window, and **Remove saved tabs** to delete the saved set. Saved tabs are not removed by clearing browsing data; form data and navigation history are not restored.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:bef72ecd5235a60bdb5fc4c12ea346ec4e28ff5322ce352e09a3f9817efdcfc2 -->
+
+- Use **Recently closed** in the menu to choose from up to 20 tabs closed in this session, or use Ctrl+Shift+T to reopen the latest. Clear the recently closed list from the same menu. Reopening restores the address, profile, and pinned state, not the tab's navigation history. **Close duplicate tabs** closes extra tabs with the exact same web address in the same profile, keeping the active tab and all pinned tabs. Unsaved page changes can be lost. The menu also switches tabs, closes other tabs or tabs below the current tab, and changes zoom. Use **Save open tabs** to keep up to 50 tab addresses, profiles, and pinned states on this device, **Open saved tabs** to add them to the current window, and **Remove saved tabs** to delete the saved set. Saved tabs are not removed by clearing browsing data; form data and navigation history are not restored.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -167,7 +173,13 @@ cargo run
 
 <!-- coderabbit-ai-generated-section:v1:f4f0a293d08a90e8d14139af909ad7c605199de6071ec5bbf1d41b384e08fe6d -->
 
-- Search displayed history by address and bookmarks by name or address. Rename or remove bookmarks, remove history entries, or clear session history without clearing cookies. Each list shows its 200 most recent entries.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a938ce603a376a64ad8cd2151258ae9350bdd46ab5e0c4a1098cdad9bbff6353 -->
+
+- Search displayed history by address and bookmarks by name or address. Use **New tab** on an entry to open it in a new tab; Ctrl-click or middle-click a link to open it in the background. Rename or remove bookmarks, remove history entries, or clear session history without clearing cookies. Each list shows its 200 most recent entries.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -249,7 +261,13 @@ cargo test
 <!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
-- Downloads shows the results of downloads completed or interrupted in this session.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:065f6ebc0191696a52f6414008c1234a77e6d68085f45794d97e1e8e41a65844 -->
+
+- Downloads shows completed and interrupted downloads from this session. Search by filename, filter by status, or remove entries from the list. Removing or clearing entries does not delete downloaded files.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - Preferences and the browser profile are stored under `%LOCALAPPDATA%\Bishnoi`. The profile location changed from earlier versions, so you may need to sign back in to sites.
 
 

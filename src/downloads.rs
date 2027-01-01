@@ -29,15 +29,16 @@ pub(crate) fn render_downloads(theme: &str, downloads: &[Download]) -> String {
             let folder =
                 if entry.success && entry.path.as_ref().and_then(|path| path.parent()).is_some() {
                     format!(
-                        "<button type=\"button\" data-id=\"{}\">Show in folder</button>",
+                        "<button type=\"button\" data-show-id=\"{}\">Show in folder</button>",
                         entry.id
                     )
                 } else {
                     String::new()
                 };
             format!(
-                "<li><div><strong>{}</strong><span>{status}</span></div>{folder}</li>",
-                escape(&entry.label)
+                "<li data-download data-state=\"{}\"><div class=\"download-info\"><strong>{}</strong><span>{status}</span></div><div class=\"download-actions\">{folder}<button type=\"button\" data-remove-id=\"{}\" aria-label=\"Remove {} from list\">Remove</button></div></li>",
+                if entry.success { "completed" } else { "incomplete" },
+                escape(&entry.label), entry.id, escape(&entry.label)
             )
         })
         .collect();
@@ -49,6 +50,15 @@ pub(crate) fn render_downloads(theme: &str, downloads: &[Download]) -> String {
     include_str!("downloads.html")
         .replace("{{theme}}", theme)
         .replace("{{content}}", &content)
+}
+
+pub(crate) fn remove_download(downloads: &mut Vec<Download>, id: u64) -> bool {
+    if let Some(index) = downloads.iter().position(|entry| entry.id == id) {
+        downloads.remove(index);
+        true
+    } else {
+        false
+    }
 }
 
 #[cfg(test)]
@@ -74,10 +84,36 @@ mod tests {
         let html = render_downloads("light", &entries);
         assert!(html.contains("&lt;report &amp; notes&gt;.pdf"));
         assert!(!html.contains("<report & notes>"));
-        assert!(html.contains("data-id=\"7\""));
-        assert!(!html.contains("data-id=\"8\""));
+        assert!(html.contains("data-show-id=\"7\""));
+        assert!(!html.contains("data-show-id=\"8\""));
+        assert!(html.contains("data-remove-id=\"7\""));
+        assert!(html.contains("data-remove-id=\"8\""));
+        assert!(html.contains("data-state=\"incomplete\""));
         assert!(html.contains("Did not complete"));
         assert!(html.contains("body class=\"light\""));
         assert!(render_downloads("", &[]).contains("Downloads from this session"));
+    }
+
+    #[test]
+    fn removes_only_the_requested_download_id() {
+        let mut entries = vec![
+            Download {
+                id: 1,
+                label: "same".into(),
+                path: None,
+                success: true,
+            },
+            Download {
+                id: 2,
+                label: "same".into(),
+                path: None,
+                success: false,
+            },
+        ];
+        assert!(!remove_download(&mut entries, 9));
+        assert!(remove_download(&mut entries, 1));
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].id, 2);
+        assert!(!remove_download(&mut entries, 1));
     }
 }
